@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JMAD Delivery</title>
+<style>
+:root{--bg:#f5f6f4;--card:#fff;--ink:#1d2421;--mute:#68736d;--line:#dde2de;--brand:#0f6b4f;--brand-ink:#fff;--warn:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#141a17;--card:#1d2521;--ink:#eef2ef;--mute:#9aa7a0;--line:#2e3a34;--brand:#3fb68b;--brand-ink:#08130e;--warn:#ff8a80}}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:1.25rem;margin:0}h2{font-size:1.05rem;margin:20px 0 8px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+label{display:block;font-size:.85rem;color:var(--mute);margin:8px 0 2px}
+input,select,textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+button{font:inherit;padding:10px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.p{background:var(--brand);color:var(--brand-ink);border-color:var(--brand);font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:120px}
+.tabs{display:flex;gap:6px;margin-bottom:12px}.tabs button{flex:1}.tabs .on{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:.78rem;background:var(--line)}
+.mute{color:var(--mute);font-size:.9rem}.err{color:var(--warn);margin:8px 0}
+.hide{display:none}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// ====== PASTE YOUR PROJECT VALUES (Dashboard > Project Settings > API) ======
+const SUPABASE_URL = "https://jgosqlywfhoeuqpjkxpi.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_hG9XKT93GxPDAswGwBOkgA_NU42Rk-d"; // the anon/public key only, never the service-role key
+// ===========================================================================
+
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const $app = document.getElementById("app");
+const STATUSES = ["pending","assigned","picked_up","in_transit","delivered","failed"];
+const label = s => s.replace("_"," ");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let me = null, tab = "orders", riders = [];
+
+function toPhone(v){
+  const d = v.replace(/[\s\-()]/g,"");
+  if (d.startsWith("+")) return d;
+  if (d.startsWith("233")) return "+"+d;
+  if (d.startsWith("0")) return "+233"+d.slice(1);
+  return "+233"+d;
+}
+
+function loginView(msg=""){
+  $app.innerHTML = `<header><h1>JMAD Delivery</h1></header>
+  <div class="card"><label for="id">Email or phone number</label>
+  <input id="id" autocomplete="username" placeholder="024… or name@email.com">
+  <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password">
+  <p class="err" id="msg">${esc(msg)}</p>
+  <button class="p" id="go" style="width:100%">Sign in</button></div>`;
+  document.getElementById("go").onclick = async () => {
+    const id = document.getElementById("id").value.trim(), password = document.getElementById("pw").value;
+    const creds = id.includes("@") ? {email:id, password} : {phone:toPhone(id), password};
+    const {error} = await sb.auth.signInWithPassword(creds);
+    if (error) return document.getElementById("msg").textContent = "Sign-in failed. Check your details and try again.";
+    start();
+  };
+}
+
+async function start(){
+  const {data:{user}} = await sb.auth.getUser();
+  if (!user) return loginView();
+  const {data} = await sb.from("company_members").select("*, companies(name)").eq("user_id", user.id).eq("active", true).limit(1);
+  if (!data || !data.length) { await sb.auth.signOut(); return loginView("This account isn't linked to a company. Ask your admin."); }
+  me = data[0];
+  me.role === "rider" ? riderView() : staffView();
+}
+
+const shell = (inner) => `<header><div><h1>${esc(me.companies.name)}</h1><span class="mute">${esc(me.full_name)} · ${me.role}</span></div>
+  <button id="out">Sign out</button></header>${inner}`;
+function bindOut(){ document.getElementById("out").onclick = async()=>{ await sb.auth.signOut(); me=null; loginView(); }; }
+
+// ---------------- STAFF ----------------
+async function staffView(){
+  $app.innerHTML = shell(`<div class="tabs"><button data-t="orders">Orders</button><button data-t="riders">Riders</button></div><div id="body">Loading…</div>`);
+  bindOut();
+  document.querySelectorAll(".tabs button").forEach(b=>{
+    b.classList.toggle("on", b.dataset.t===tab);
+    b.onclick=()=>{tab=b.dataset.t; staffView();};
+  });
+  const {data} = await sb.from("company_members").select("user_id,full_name,phone,active").eq("company_id", me.company_id).eq("role","rider").order("full_name");
+  riders = data || [];
+  tab==="orders" ? ordersTab() : ridersTab();
+}
+
+async function ordersTab(){
+  const riderOpts = `<option value="">Unassigned</option>` + riders.filter(r=>r.active).map(r=>`<option value="${r.user_id}">${esc(r.full_name)}</option>`).join("");
+  const {data:orders, error} = await sb.from("orders").select("*").eq("company_id", me.company_id).order("created_at",{ascending:false}).limit(50);
+  document.getElementById("body").innerHTML = `
+  <details class="card"><summary><b>New order</b></summary>
+    <div class="row"><div><label>Customer name</label><input id="cn"></div><div><label>Customer phone</label><input id="cp" inputmode="tel"></div></div>
+    <label>Pickup address</label><input id="pa"><label>Drop-off address</label><input id="da">
+    <div class="row"><div><label>Price (GH₵)</label><input id="pr" type="number" step="0.01" inputmode="decimal"></div><div><label>Rider</label><select id="rd">${riderOpts}</select></div></div>
+    <label>Notes</label><textarea id="nt" rows="2"></textarea>
+    <p class="err" id="omsg"></p><button class="p" id="save">Save order</button></details>
+  <div id="list">${error?`<p class="err">${esc(error.message)}</p>`:""}${(orders||[]).map(orderCard).join("") || '<p class="mute">No orders yet. Add the first one above.</p>'}</div>`;
+
+  document.getElementById("save").onclick = async () => {
+    const v = id => document.getElementById(id).value.trim();
+    if (!v("da")) return document.getElementById("omsg").textContent = "Drop-off address is required.";
+    const rider = v("rd") || null;
+    const {error} = await sb.from("orders").insert({company_id:me.company_id, customer_name:v("cn")||null, customer_phone:v("cp")||null,
+      pickup_address:v("pa")||null, dropoff_address:v("da"), price:v("pr")||null, notes:v("nt")||null, rider_id:rider, status: rider?"assigned":"pending"});
+    if (error) return document.getElementById("omsg").textContent = error.message;
+    staffView();
+  };
+  document.querySelectorAll("[data-assign]").forEach(s=>s.onchange=async()=>{
+    const rider = s.value || null;
+    await sb.from("orders").update({rider_id:rider}).eq("id", s.dataset.assign);
+    if (rider) await sb.rpc("update_order_status",{p_order_id:s.dataset.assign,p_status:"assigned"});
+    staffView();
+  });
+  document.querySelectorAll("[data-status]").forEach(s=>s.onchange=async()=>{
+    const {error} = await sb.rpc("update_order_status",{p_order_id:s.dataset.status,p_status:s.value});
+    if (error) alert(error.message); staffView();
+  });
+  document.querySelectorAll("[data-proof]").forEach(b=>b.onclick=()=>showProof(b.dataset.proof));
+
+  function orderCard(o){
+    const sel = (cur)=>STATUSES.map(s=>`<option ${s===cur?"selected":""} value="${s}">${label(s)}</option>`).join("");
+    const rsel = riderOpts.replace(`value="${o.rider_id}"`, `value="${o.rider_id}" selected`);
+    return `<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(o.customer_name||"No name")}</b><span class="badge">${label(o.status)}</span></div>
+      <div class="mute">${esc(o.customer_phone||"")}</div>
+      <div>${esc(o.pickup_address||"—")} → ${esc(o.dropoff_address)}</div>
+      <div class="mute">${o.price!=null?"GH₵ "+Number(o.price).toFixed(2):""} ${esc(o.notes||"")}</div>
+      <div class="row" style="margin-top:8px"><select data-assign="${o.id}" aria-label="Rider">${rsel}</select>
+      <select data-status="${o.id}" aria-label="Status">${sel(o.status)}</select>
+      ${o.proof_path?`<button data-proof="${esc(o.proof_path)}">View proof</button>`:""}</div></div>`;
+  }
+}
+
+async function showProof(path){
+  const {data,error} = await sb.storage.from("proof-of-delivery").createSignedUrl(path, 300);
+  if (error) return alert(error.message);
+  window.open(data.signedUrl, "_blank");
+}
+
+function ridersTab(){
+  document.getElementById("body").innerHTML = `
+  <details class="card"><summary><b>Add rider</b></summary>
+    <label>Full name</label><input id="rn"><label>Phone number</label><input id="rp" inputmode="tel" placeholder="024…">
+    <label>Temporary password (min 8 characters)</label><input id="rw">
+    <p class="err" id="rmsg"></p><button class="p" id="addr">Create rider</button></details>
+  ${riders.map(r=>`<div class="card"><b>${esc(r.full_name)}</b> <span class="mute">${esc(r.phone||"")}</span>
+    ${r.active?"":'<span class="badge">inactive</span>'}
+    <div style="margin-top:6px"><button data-toggle="${r.user_id}" data-active="${r.active}">${r.active?"Deactivate":"Reactivate"}</button></div></div>`).join("") || '<p class="mute">No riders yet.</p>'}`;
+  document.getElementById("addr").onclick = async () => {
+    const v = id => document.getElementById(id).value.trim(), m = document.getElementById("rmsg");
+    m.textContent = "Creating…";
+    const {data,error} = await sb.functions.invoke("create-rider",{body:{full_name:v("rn"),phone:v("rp"),password:document.getElementById("rw").value,company_id:me.company_id}});
+    if (error || data?.error) {
+      let t = data?.error || error.message;
+      try { const j = await error.context?.json(); t = j?.error || t; } catch(_){}
+      return m.textContent = t;
+    }
+    staffView();
+  };
+  document.querySelectorAll("[data-toggle]").forEach(b=>b.onclick=async()=>{
+    await sb.from("company_members").update({active: b.dataset.active!=="true"}).eq("user_id",b.dataset.toggle).eq("company_id",me.company_id);
+    staffView();
+  });
+}
+
+// ---------------- RIDER ----------------
+async function riderView(){
+  $app.innerHTML = shell(`<div class="row" style="margin-bottom:8px"><button id="ref">Refresh</button></div><div id="body">Loading…</div>`);
+  bindOut();
+  document.getElementById("ref").onclick = riderView;
+  const {data:orders,error} = await sb.from("orders").select("*").eq("rider_id", me.user_id).order("created_at",{ascending:false}).limit(30);
+  const body = document.getElementById("body");
+  if (error) return body.innerHTML = `<p class="err">${esc(error.message)}</p>`;
+  body.innerHTML = orders.map(o=>{
+    const next = {assigned:["picked_up","Picked up"], picked_up:["in_transit","On the way"], in_transit:["delivered","Delivered"]}[o.status];
+    const open = ["assigned","picked_up","in_transit"].includes(o.status);
+    return `<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(o.customer_name||"Delivery")}</b><span class="badge">${label(o.status)}</span></div>
+      ${o.customer_phone?`<a href="tel:${esc(o.customer_phone)}">${esc(o.customer_phone)}</a>`:""}
+      <div>Pickup: ${esc(o.pickup_address||"—")}</div><div>Drop-off: ${esc(o.dropoff_address)}</div>
+      <div class="mute">${esc(o.notes||"")}</div>
+      ${open?`<div class="row" style="margin-top:8px">
+        ${next?`<button class="p" data-next="${o.id}" data-to="${next[0]}">${next[1]}</button>`:""}
+        <button data-fail="${o.id}">Failed</button></div>
+        ${o.status==="in_transit"?`<label>Photo proof (take before tapping Delivered)</label><input type="file" accept="image/*" capture="environment" data-photo="${o.id}">`:""}`:""}
+      <p class="err hide" id="e${o.id}"></p></div>`;
+  }).join("") || '<p class="mute">No deliveries assigned to you right now.</p>';
+
+  const fail = (id,t)=>{const e=document.getElementById("e"+id); e.textContent=t; e.classList.remove("hide");};
+  document.querySelectorAll("[data-next]").forEach(b=>b.onclick=async()=>{
+    const id=b.dataset.next, to=b.dataset.to;
+    if (to==="delivered"){
+      const f=document.querySelector(`[data-photo="${id}"]`)?.files[0];
+      if (f){
+        b.disabled=true; b.textContent="Uploading…";
+        const path=`${me.company_id}/${id}/${Date.now()}.jpg`;
+        const up=await sb.storage.from("proof-of-delivery").upload(path,f,{contentType:f.type||"image/jpeg"});
+        if (up.error){b.disabled=false;b.textContent="Delivered";return fail(id,"Photo upload failed: "+up.error.message);}
+        await sb.rpc("set_order_proof",{p_order_id:id,p_path:path});
+      }
+    }
+    const {error}=await sb.rpc("update_order_status",{p_order_id:id,p_status:to});
+    if (error) return fail(id,error.message);
+    riderView();
+  });
+  document.querySelectorAll("[data-fail]").forEach(b=>b.onclick=async()=>{
+    if (!confirm("Mark this delivery as failed?")) return;
+    const {error}=await sb.rpc("update_order_status",{p_order_id:b.dataset.fail,p_status:"failed"});
+    error?fail(b.dataset.fail,error.message):riderView();
+  });
+}
+
+sb.auth.onAuthStateChange((ev)=>{ if (ev==="SIGNED_OUT") loginView(); });
+start();
+</script>
+</body>
+</html>
