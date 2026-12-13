@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>JMAD Delivery</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f6b4f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="JMAD">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
 <style>
 :root{--bg:#f5f6f4;--card:#fff;--ink:#1d2421;--mute:#68736d;--line:#dde2de;--brand:#0f6b4f;--brand-ink:#fff;--warn:#b3261e}
 @media (prefers-color-scheme:dark){:root{--bg:#141a17;--card:#1d2521;--ink:#eef2ef;--mute:#9aa7a0;--line:#2e3a34;--brand:#3fb68b;--brand-ink:#08130e;--warn:#ff8a80}}
@@ -227,6 +233,7 @@ async function riderView(){
   });
 }
 
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
 sb.auth.onAuthStateChange((ev)=>{ if (ev==="SIGNED_OUT") loginView(); });
 start();
 </script>
