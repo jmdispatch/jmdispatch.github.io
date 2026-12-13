@@ -175,7 +175,8 @@ async function riderView(){
   $app.innerHTML = shell(`<div class="row" style="margin-bottom:8px"><button id="ref">Refresh</button></div><div id="body">Loading…</div>`);
   bindOut();
   document.getElementById("ref").onclick = riderView;
-  const {data:orders,error} = await sb.from("orders").select("*").eq("rider_id", me.user_id).order("created_at",{ascending:false}).limit(30);
+  const startOfDay = new Date(); startOfDay.setHours(0,0,0,0);
+const {data:orders,error} = await sb.from("orders").select("*").eq("rider_id", me.user_id).or(`status.in.(assigned,picked_up,in_transit),completed_at.gte.${startOfDay.toISOString()}`).order("created_at",{ascending:false}).limit(50);, me.user_id).order("created_at",{ascending:false}).limit(30);
   const body = document.getElementById("body");
   if (error) return body.innerHTML = `<p class="err">${esc(error.message)}</p>`;
   body.innerHTML = orders.map(o=>{
