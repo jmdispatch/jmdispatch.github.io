@@ -185,7 +185,7 @@ let shown = false;
 body.innerHTML = orders.map(o=>{
     const next = {assigned:["picked_up","Picked up"], picked_up:["in_transit","On the way"], in_transit:["delivered","Delivered"]}[o.status];
     const open = ["assigned","picked_up","in_transit"].includes(o.status);
-    return `<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(o.customer_name||"Delivery")}</b><span class="badge">${label(o.status)}</span></div>
+    return `${!open&&!shown&&(shown=true)?'<h2>Completed today</h2>':''}<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(o.customer_name||"Delivery")}</b><span class="badge">${label(o.status)}</span></div>
       ${o.customer_phone?`<a href="tel:${esc(o.customer_phone)}">${esc(o.customer_phone)}</a>`:""}
       <div>Pickup: ${esc(o.pickup_address||"—")}</div><div>Drop-off: ${esc(o.dropoff_address)}</div>
       <div class="mute">${esc(o.notes||"")}</div>
