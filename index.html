@@ -28,11 +28,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 <body>
 <main id="app"></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
 <script>
-// ====== PASTE YOUR PROJECT VALUES (Dashboard > Project Settings > API) ======
-const SUPABASE_URL = "https://jgosqlywfhoeuqpjkxpi.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_hG9XKT93GxPDAswGwBOkgA_NU42Rk-d"; // the anon/public key only, never the service-role key
-// ===========================================================================
 
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $app = document.getElementById("app");
@@ -153,7 +150,7 @@ function ridersTab(){
     <p class="err" id="rmsg"></p><button class="p" id="addr">Create rider</button></details>
   ${riders.map(r=>`<div class="card"><b>${esc(r.full_name)}</b> <span class="mute">${esc(r.phone||"")}</span>
     ${r.active?"":'<span class="badge">inactive</span>'}
-    <div style="margin-top:6px"><button data-toggle="${r.user_id}" data-active="${r.active}">${r.active?"Deactivate":"Reactivate"}</button></div></div>`).join("") || '<p class="mute">No riders yet.</p>'}`;
+    <div class="row" style="margin-top:6px"><button data-toggle="${r.user_id}" data-active="${r.active}">${r.active?"Deactivate":"Reactivate"}</button><button data-reset="${r.user_id}" data-name="${esc(r.full_name)}">Reset password</button></div></div>`).join("") || '<p class="mute">No riders yet.</p>'}`;
   document.getElementById("addr").onclick = async () => {
     const v = id => document.getElementById(id).value.trim(), m = document.getElementById("rmsg");
     m.textContent = "Creating…";
@@ -165,6 +162,14 @@ function ridersTab(){
     }
     staffView();
   };
+  document.querySelectorAll("[data-reset]").forEach(b=>b.onclick=async()=>{
+    const pw = prompt("New temporary password for "+b.dataset.name+" (min 8 characters):");
+    if (!pw) return;
+    const {data,error} = await sb.functions.invoke("reset-rider-password",{body:{rider_id:b.dataset.reset,password:pw,company_id:me.company_id}});
+    let t = data?.error || (error && error.message);
+    if (error) { try { const j = await error.context?.json(); t = j?.error || t; } catch(_){} }
+    alert(t ? "Could not reset: "+t : "Password changed for "+b.dataset.name+". Tell them the new password.");
+  });
   document.querySelectorAll("[data-toggle]").forEach(b=>b.onclick=async()=>{
     await sb.from("company_members").update({active: b.dataset.active!=="true"}).eq("user_id",b.dataset.toggle).eq("company_id",me.company_id);
     staffView();
