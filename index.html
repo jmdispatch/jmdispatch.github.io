@@ -38,7 +38,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $app = document.getElementById("app");
 const STATUSES = ["pending","assigned","picked_up","in_transit","delivered","failed"];
 const label = s => s.replace("_"," ");
-  const fmt = d => new Date(d).toLocaleString("en-GB",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
+const fmt = d => new Date(d).toLocaleString("en-GB",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let me = null, tab = "orders", riders = [];
 
@@ -69,8 +69,8 @@ function loginView(msg=""){
 async function start(){
   const {data:{user}} = await sb.auth.getUser();
   if (!user) return loginView();
-  const {data} = await sb.from("company_members").select("*, companies(name)").eq("user_id", user.id).eq("active", true).limit(1);
-  if (!data || !data.length) { await sb.auth.signOut(); return loginView("This account isn't linked to a company. Ask your admin."); }
+  const {data, error} = await sb.from("company_members").select("*, companies(name)").eq("user_id", user.id).eq("active", true).limit(1);
+  if (error || !data || !data.length) { await sb.auth.signOut(); return loginView(error ? "Error: " + error.message : "This account isn't linked to a company. Ask your admin."); }
   me = data[0];
   me.role === "rider" ? riderView() : staffView();
 }
@@ -177,13 +177,13 @@ async function riderView(){
   bindOut();
   document.getElementById("ref").onclick = riderView;
   const startOfDay = new Date(); startOfDay.setHours(0,0,0,0);
-const {data:orders,error} = await sb.from("orders").select("*").eq("rider_id", me.user_id).or(`status.in.(assigned,picked_up,in_transit),completed_at.gte.${startOfDay.toISOString()}`).order("created_at",{ascending:false}).limit(50);, me.user_id).order("created_at",{ascending:false}).limit(30);
+  const {data:orders,error} = await sb.from("orders").select("*").eq("rider_id", me.user_id).or(`status.in.(assigned,picked_up,in_transit),completed_at.gte.${startOfDay.toISOString()}`).order("created_at",{ascending:false}).limit(50);
   const body = document.getElementById("body");
   if (error) return body.innerHTML = `<p class="err">${esc(error.message)}</p>`;
   const isOpen = o => ["assigned","picked_up","in_transit"].includes(o.status);
-orders.sort((a,b)=>isOpen(b)-isOpen(a));
-let shown = false;
-body.innerHTML = orders.map(o=>{
+  orders.sort((a,b)=>isOpen(b)-isOpen(a));
+  let shown = false;
+  body.innerHTML = orders.map(o=>{
     const next = {assigned:["picked_up","Picked up"], picked_up:["in_transit","On the way"], in_transit:["delivered","Delivered"]}[o.status];
     const open = ["assigned","picked_up","in_transit"].includes(o.status);
     return `${!open&&!shown&&(shown=true)?'<h2>Completed today</h2>':''}<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(o.customer_name||"Delivery")}</b><span class="badge">${label(o.status)}</span></div>
