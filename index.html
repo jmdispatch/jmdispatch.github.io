@@ -189,6 +189,7 @@ body.innerHTML = orders.map(o=>{
       ${o.customer_phone?`<a href="tel:${esc(o.customer_phone)}">${esc(o.customer_phone)}</a>`:""}
       <div>Pickup: ${esc(o.pickup_address||"—")}</div><div>Drop-off: ${esc(o.dropoff_address)}</div>
       <div class="mute">${esc(o.notes||"")}</div>
+      ${o.completed_at?`<div class="mute">${o.status==="failed"?"Failed":"Delivered"}: ${fmt(o.completed_at)}</div>`:""}
       ${open?`<div class="row" style="margin-top:8px">
         ${next?`<button class="p" data-next="${o.id}" data-to="${next[0]}">${next[1]}</button>`:""}
         <button data-fail="${o.id}">Failed</button></div>
