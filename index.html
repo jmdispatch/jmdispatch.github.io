@@ -44,6 +44,7 @@ const label = s => s.replace("_"," ");
 const fmt = d => new Date(d).toLocaleString("en-GB",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let me = null, tab = "orders", riders = [];
+let flt = {q:"", status:"", rider:"", from:"", to:""};
 
 function toPhone(v){
   const d = v.replace(/[\s\-()]/g,"");
@@ -97,7 +98,17 @@ async function staffView(){
 
 async function ordersTab(){
   const riderOpts = `<option value="">Unassigned</option>` + riders.filter(r=>r.active).map(r=>`<option value="${r.user_id}">${esc(r.full_name)}</option>`).join("");
-  const {data:orders, error} = await sb.from("orders").select("*").eq("company_id", me.company_id).order("created_at",{ascending:false}).limit(50);
+  let q = sb.from("orders").select("*").eq("company_id", me.company_id);
+  if (flt.status) q = q.eq("status", flt.status);
+  if (flt.rider === "none") q = q.is("rider_id", null); else if (flt.rider) q = q.eq("rider_id", flt.rider);
+  if (flt.from) q = q.gte("created_at", new Date(flt.from+"T00:00:00").toISOString());
+  if (flt.to) { const e = new Date(flt.to+"T00:00:00"); e.setDate(e.getDate()+1); q = q.lt("created_at", e.toISOString()); }
+  const t = flt.q.replace(/[,()%*]/g," ").trim();
+  if (t) q = q.or(`customer_name.ilike.%${t}%,customer_phone.ilike.%${t}%,dropoff_address.ilike.%${t}%,pickup_address.ilike.%${t}%`);
+  const {data:orders, error} = await q.order("created_at",{ascending:false}).limit(100);
+  const filtered = flt.q || flt.status || flt.rider || flt.from || flt.to;
+  const filterRiderOpts = `<option value="">All riders</option><option value="none">Unassigned</option>` + riders.map(r=>`<option value="${r.user_id}" ${flt.rider===r.user_id?"selected":""}>${esc(r.full_name)}</option>`).join("");
+  const filterStatusOpts = `<option value="">All statuses</option>` + STATUSES.map(s=>`<option value="${s}" ${flt.status===s?"selected":""}>${label(s)}</option>`).join("");
   document.getElementById("body").innerHTML = `
   <details class="card"><summary><b>New order</b></summary>
     <div class="row"><div><label>Customer name</label><input id="cn"></div><div><label>Customer phone</label><input id="cp" inputmode="tel"></div></div>
@@ -105,8 +116,20 @@ async function ordersTab(){
     <div class="row"><div><label>Price (GH₵)</label><input id="pr" type="number" step="0.01" inputmode="decimal"></div><div><label>Rider</label><select id="rd">${riderOpts}</select></div></div>
     <label>Notes</label><textarea id="nt" rows="2"></textarea>
     <p class="err" id="omsg"></p><button class="p" id="save">Save order</button></details>
-  <div id="list">${error?`<p class="err">${esc(error.message)}</p>`:""}${(orders||[]).map(orderCard).join("") || '<p class="mute">No orders yet. Add the first one above.</p>'}</div>`;
+  <div class="card">
+    <label for="fq">Search</label><input id="fq" type="search" placeholder="Customer, phone or address" value="${esc(flt.q)}">
+    <div class="row"><div><label for="fs">Status</label><select id="fs">${filterStatusOpts}</select></div>
+    <div><label for="fr">Rider</label><select id="fr">${filterRiderOpts}</select></div></div>
+    <div class="row"><div><label for="ff">Created from</label><input id="ff" type="date" value="${flt.from}"></div>
+    <div><label for="ft">Created to</label><input id="ft" type="date" value="${flt.to}"></div></div>
+    <div class="row" style="margin-top:8px;align-items:center"><span class="mute">${(orders||[]).length} order${(orders||[]).length===1?"":"s"}${filtered?" match":""}${(orders||[]).length===100?" (showing latest 100)":""}</span>
+    ${filtered?'<button id="fclr">Clear filters</button>':""}</div></div>
+  <div id="list">${error?`<p class="err">${esc(error.message)}</p>`:""}${(orders||[]).map(orderCard).join("") || '<p class="mute">${filtered?"No orders match these filters.":"No orders yet. Add the first one above."}</p>'}</div>`;
 
+  const applyF = () => { flt = {q:document.getElementById("fq").value, status:document.getElementById("fs").value, rider:document.getElementById("fr").value, from:document.getElementById("ff").value, to:document.getElementById("ft").value}; ordersTab(); };
+  ["fq","fs","fr","ff","ft"].forEach(id=>document.getElementById(id).onchange=applyF);
+  const clr = document.getElementById("fclr");
+  if (clr) clr.onclick = () => { flt = {q:"",status:"",rider:"",from:"",to:""}; ordersTab(); };
   document.getElementById("save").onclick = async () => {
     const v = id => document.getElementById(id).value.trim();
     if (!v("da")) return document.getElementById("omsg").textContent = "Drop-off address is required.";
