@@ -132,6 +132,7 @@ async function ordersTab(){
       <div class="mute">${esc(o.customer_phone||"")}</div>
       <div>${esc(o.pickup_address||"—")} → ${esc(o.dropoff_address)}</div>
       <div class="mute">${o.price!=null?"GH₵ "+Number(o.price).toFixed(2):""} ${esc(o.notes||"")}</div>
+      ${o.completed_at?`<div class="mute"><b>${o.status==="failed"?"Failed":"Delivered"}:</b> ${fmt(o.completed_at)}</div>`:""}
       <div class="row" style="margin-top:8px"><select data-assign="${o.id}" aria-label="Rider">${rsel}</select>
       <select data-status="${o.id}" aria-label="Status">${sel(o.status)}</select>
       ${o.proof_path?`<button data-proof="${esc(o.proof_path)}">View proof</button>`:""}</div></div>`;
