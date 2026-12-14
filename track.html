@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Track your delivery</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#f5f6f4;--card:#fff;--ink:#1d2421;--mute:#68736d;--line:#dde2de;--brand:#0f6b4f;--warn:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#141a17;--card:#1d2521;--ink:#eef2ef;--mute:#9aa7a0;--line:#2e3a34;--brand:#3fb68b;--warn:#ff8a80}}
+*{box-sizing:border-box}body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+main{max-width:520px;margin:0 auto;padding:16px}h1{font-size:1.2rem;margin:0 0 2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:12px}
+.big{font-size:1.5rem;font-weight:700;color:var(--brand);margin:4px 0}.mute{color:var(--mute);font-size:.9rem}
+ol{list-style:none;margin:10px 0 0;padding:0}li{display:flex;gap:10px;align-items:flex-start;padding:7px 0}
+.dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--line);margin-top:4px;flex:none}
+li.done .dot{background:var(--brand);border-color:var(--brand)}li.now .dot{border-color:var(--brand);box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 25%,transparent)}
+li:not(.done):not(.now){color:var(--mute)}.err{color:var(--warn)}
+</style>
+</head>
+<body>
+<main><h1 id="co">Delivery tracking</h1><div class="mute">This page updates automatically.</div><div id="out"></div></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const out = document.getElementById("out");
+const token = new URLSearchParams(location.search).get("t");
+const STEPS = [["pending","Order received"],["assigned","Rider assigned"],["picked_up","Picked up"],["in_transit","On the way"],["delivered","Delivered"]];
+const fmt = d => new Date(d).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function load(){
+  if (!token) { out.innerHTML = '<div class="card err">This tracking link is incomplete. Ask the sender for a new link.</div>'; return; }
+  const {data, error} = await sb.rpc("track_order", {p_token: token});
+  if (error) { out.innerHTML = '<div class="card err">Could not load your delivery. Check your connection and try again.</div>'; return; }
+  if (!data) { out.innerHTML = '<div class="card err">We could not find this delivery. Check the link or ask the sender.</div>'; return; }
+  document.getElementById("co").textContent = data.company;
+  const at = {}; (data.history||[]).forEach(h => { at[h.status] = h.at; });
+  const failed = data.status === "failed";
+  const idx = STEPS.findIndex(s => s[0] === data.status);
+  const head = failed ? "Delivery attempt failed" : (STEPS[idx]||STEPS[0])[1];
+  const sub = failed ? "Please contact "+esc(data.company)+" to arrange another attempt."
+    : data.status==="delivered" ? "Delivered "+(data.completed_at?fmt(data.completed_at):"")
+    : data.rider ? "Your rider is "+esc(data.rider)+"." : "A rider will be assigned shortly.";
+  out.innerHTML = `<div class="card"><div class="big">${head}</div><div class="mute">${sub}</div>
+    <ol>${STEPS.map((s,i)=>`<li class="${!failed&&i<idx?"done":!failed&&i===idx?(data.status==="delivered"?"done":"now"):""}"><span class="dot"></span><span>${s[1]}${at[s[0]]?`<br><span class="mute">${fmt(at[s[0]])}</span>`:""}</span></li>`).join("")}</ol></div>`;
+}
+load(); setInterval(load, 30000);
+</script>
+</body>
+</html>
