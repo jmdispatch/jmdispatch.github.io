@@ -159,6 +159,11 @@ async function ordersTab(){
     const {error} = await sb.rpc("update_order_status",{p_order_id:s.dataset.status,p_status:s.value});
     if (error) alert(error.message); staffView();
   });
+  document.querySelectorAll("[data-link]").forEach(b=>b.onclick=async()=>{
+    const url = new URL("track.html?t="+b.dataset.link, location.href).href;
+    try { if (navigator.share) { await navigator.share({text:"Track your delivery: "+url}); return; } } catch(_) { return; }
+    try { await navigator.clipboard.writeText(url); b.textContent = "Link copied"; } catch(_) { prompt("Copy this link:", url); }
+  });
   document.querySelectorAll("[data-proof]").forEach(b=>b.onclick=()=>showProof(b.dataset.proof));
 
   function orderCard(o){
@@ -171,7 +176,8 @@ async function ordersTab(){
       ${o.completed_at?`<div class="mute"><b>${o.status==="failed"?"Failed":"Delivered"}:</b> ${fmt(o.completed_at)}</div>`:""}
       <div class="row" style="margin-top:8px"><select data-assign="${o.id}" aria-label="Rider">${rsel}</select>
       <select data-status="${o.id}" aria-label="Status">${sel(o.status)}</select>
-      ${o.proof_path?`<button data-proof="${esc(o.proof_path)}">View proof</button>`:""}</div></div>`;
+      ${o.proof_path?`<button data-proof="${esc(o.proof_path)}">View proof</button>`:""}
+      <button data-link="${o.tracking_token}">Share tracking link</button></div></div>`;
   }
 }
 
