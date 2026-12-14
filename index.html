@@ -29,6 +29,19 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:.78rem;background:var(--line)}
 .mute{color:var(--mute);font-size:.9rem}.err{color:var(--warn);margin:8px 0}
 .hide{display:none}
+@media (min-width:900px){
+main{max-width:1180px;padding:24px}
+#list{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;align-items:start}
+#list>.card{margin-bottom:0}
+#list>p{grid-column:1/-1}
+.tabs{max-width:480px}
+#body>details.card,#body>.card{max-width:760px}
+#body>#list{max-width:none}
+}
+@media (min-width:1300px){
+main{max-width:1400px}
+#list{grid-template-columns:repeat(3,1fr)}
+}
 </style>
 </head>
 <body>
