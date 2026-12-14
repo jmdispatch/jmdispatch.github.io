@@ -44,6 +44,7 @@ const label = s => s.replace("_"," ");
 const fmt = d => new Date(d).toLocaleString("en-GB",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let me = null, tab = "orders", riders = [];
+let sumDate = new Date().toLocaleDateString("en-CA");
 let flt = {q:"", status:"", rider:"", from:"", to:""};
 
 function toPhone(v){
@@ -85,7 +86,7 @@ function bindOut(){ document.getElementById("out").onclick = async()=>{ await sb
 
 // ---------------- STAFF ----------------
 async function staffView(){
-  $app.innerHTML = shell(`<div class="tabs"><button data-t="orders">Orders</button><button data-t="riders">Riders</button></div><div id="body">Loading…</div>`);
+  $app.innerHTML = shell(`<div class="tabs"><button data-t="orders">Orders</button><button data-t="riders">Riders</button><button data-t="summary">Summary</button></div><div id="body">Loading…</div>`);
   bindOut();
   document.querySelectorAll(".tabs button").forEach(b=>{
     b.classList.toggle("on", b.dataset.t===tab);
@@ -93,7 +94,7 @@ async function staffView(){
   });
   const {data} = await sb.from("company_members").select("user_id,full_name,phone,active").eq("company_id", me.company_id).eq("role","rider").order("full_name");
   riders = data || [];
-  tab==="orders" ? ordersTab() : ridersTab();
+  tab==="orders" ? ordersTab() : tab==="riders" ? ridersTab() : summaryTab();
 }
 
 async function ordersTab(){
@@ -163,6 +164,38 @@ async function ordersTab(){
       <select data-status="${o.id}" aria-label="Status">${sel(o.status)}</select>
       ${o.proof_path?`<button data-proof="${esc(o.proof_path)}">View proof</button>`:""}</div></div>`;
   }
+}
+
+async function summaryTab(){
+  const body = document.getElementById("body");
+  const start = new Date(sumDate+"T00:00:00"), end = new Date(start); end.setDate(end.getDate()+1);
+  const {data, error} = await sb.from("orders").select("rider_id,status,price,completed_at").eq("company_id", me.company_id)
+    .in("status",["delivered","failed"]).gte("completed_at", start.toISOString()).lt("completed_at", end.toISOString());
+  if (error) { body.innerHTML = `<p class="err">${esc(error.message)}</p>`; return; }
+  const names = Object.fromEntries(riders.map(r=>[r.user_id, r.full_name]));
+  const by = {};
+  let td=0, tf=0, tv=0;
+  (data||[]).forEach(o=>{
+    const k = o.rider_id || "none";
+    by[k] = by[k] || {n: names[k] || "Unassigned", d:0, f:0, v:0};
+    if (o.status==="delivered") { by[k].d++; by[k].v += Number(o.price||0); td++; tv += Number(o.price||0); }
+    else { by[k].f++; tf++; }
+  });
+  const rows = Object.values(by).sort((a,b)=>b.d-a.d);
+  const money = n => "GH₵ " + n.toFixed(2);
+  const pretty = start.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  const text = `${me.companies.name} – ${pretty}\nDelivered: ${td}\nFailed: ${tf}\nValue delivered: ${money(tv)}\n\n` +
+    rows.map(r=>`${r.n}: ${r.d} delivered, ${r.f} failed, ${money(r.v)}`).join("\n");
+  body.innerHTML = `<div class="card"><label for="sd">Day</label><input id="sd" type="date" value="${sumDate}"></div>
+  <div class="card"><b>${esc(pretty)}</b>
+    <div class="row" style="margin-top:8px"><div><div class="mute">Delivered</div><b style="font-size:1.4rem">${td}</b></div>
+    <div><div class="mute">Failed</div><b style="font-size:1.4rem">${tf}</b></div>
+    <div><div class="mute">Value delivered</div><b style="font-size:1.4rem">${money(tv)}</b></div></div></div>
+  ${rows.map(r=>`<div class="card"><b>${esc(r.n)}</b><div class="mute">${r.d} delivered · ${r.f} failed · ${money(r.v)}</div></div>`).join("") || '<p class="mute">No completed deliveries on this day.</p>'}
+  ${rows.length?'<button class="p" id="cp" style="width:100%">Copy summary</button>':""}`;
+  document.getElementById("sd").onchange = e => { sumDate = e.target.value || sumDate; summaryTab(); };
+  const cp = document.getElementById("cp");
+  if (cp) cp.onclick = async () => { try { await navigator.clipboard.writeText(text); cp.textContent = "Copied"; } catch(_) { prompt("Copy this summary:", text); } };
 }
 
 async function showProof(path){
