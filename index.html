@@ -133,7 +133,6 @@ async function ordersTab(){
   const filterStatusOpts = `<option value="">All statuses</option>` + STATUSES.map(s=>`<option value="${s}" ${flt.status===s?"selected":""}>${label(s)}</option>`).join("");
   document.getElementById("body").innerHTML = `
   <details class="card"><summary><b>New order</b></summary>
-    <div style="margin:10px 0 2px"><div class="row"><button type="button" id="scanb">📷 Free scan (printed)</button><button type="button" id="aib" class="p">✨ AI scan (handwriting)</button></div><input id="scanf" type="file" accept="image/*" hidden><input id="aif" type="file" accept="image/*" hidden><div class="mute" id="scanm"></div></div>
     <div class="row"><div><label>Customer name</label><input id="cn"></div><div><label>Customer phone</label><input id="cp" inputmode="tel"></div></div>
     <label>Pickup address</label><input id="pa"><label>Drop-off address</label><input id="da">
     <div class="row"><div><label>Price (GH₵)</label><input id="pr" type="number" step="0.01" inputmode="decimal"></div><div><label>Rider</label><select id="rd">${riderOpts}</select></div></div>
@@ -149,46 +148,6 @@ async function ordersTab(){
     ${filtered?'<button id="fclr">Clear filters</button>':""}<button id="fcsv">Export CSV</button></div></div>
   <div id="list">${error?`<p class="err">${esc(error.message)}</p>`:""}${(orders||[]).map(orderCard).join("") || '<p class="mute">${filtered?"No orders match these filters.":"No orders yet. Add the first one above."}</p>'}</div>`;
 
-  document.getElementById("scanb").onclick = () => document.getElementById("scanf").click();
-  document.getElementById("scanf").onchange = async e => {
-    const f = e.target.files[0], m = document.getElementById("scanm"), b = document.getElementById("scanb");
-    if (!f) return;
-    b.disabled = true; m.textContent = "Preparing scanner… (the first scan needs internet and takes longer)";
-    try {
-      await loadTess();
-      const img = await prepImage(f);
-      const w = await Tesseract.createWorker("eng", 1, {logger: x => { if (x.status==="recognizing text") m.textContent = "Reading text… "+Math.round(x.progress*100)+"%"; }});
-      const {data:{text}} = await w.recognize(img);
-      await w.terminate();
-      const r = parseOrder(text);
-      const set = (id,v) => { if (v) document.getElementById(id).value = v; };
-      set("cn",r.name); set("cp",r.phone); set("pa",r.pickup); set("da",r.dropoff); set("pr",r.price); set("nt",r.notes);
-      const n = [r.name,r.phone,r.pickup,r.dropoff,r.price,r.notes].filter(Boolean).length;
-      m.textContent = n ? "Scanned. Please check every field before saving." : "Could not find order details. Try a clearer, straight, well-lit photo.";
-    } catch (err) { m.textContent = err.message || "Scan failed. Try again."; }
-    b.disabled = false; e.target.value = "";
-  };
-  document.getElementById("aib").onclick = () => document.getElementById("aif").click();
-  document.getElementById("aif").onchange = async e => {
-    const f = e.target.files[0], m = document.getElementById("scanm"), b = document.getElementById("aib");
-    if (!f) return;
-    b.disabled = true; m.textContent = "AI is reading your photo…";
-    try {
-      const bmp = await createImageBitmap(f), k = Math.min(1, 1600/Math.max(bmp.width, bmp.height));
-      const c = document.createElement("canvas"); c.width = Math.round(bmp.width*k); c.height = Math.round(bmp.height*k);
-      c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
-      const image = c.toDataURL("image/jpeg", 0.82).split(",")[1];
-      const {data, error} = await sb.functions.invoke("scan-order", {body:{image, media_type:"image/jpeg", company_id:me.company_id}});
-      let t = data?.error || (error && error.message);
-      if (error) { try { const j = await error.context?.json(); t = j?.error || t; } catch(_){} }
-      if (t) throw new Error(t);
-      const r = data.fields, set = (id,v) => { if (v) document.getElementById(id).value = v; };
-      set("cn",r.customer_name); set("cp",r.customer_phone); set("pa",r.pickup_address); set("da",r.dropoff_address); set("pr",r.price); set("nt",r.notes);
-      const n = Object.values(r).filter(Boolean).length;
-      m.textContent = n ? "AI scan done. Please check every field before saving." : "Nothing readable found. Try a clearer photo.";
-    } catch (err) { m.textContent = err.message || "AI scan failed. Try again."; }
-    b.disabled = false; e.target.value = "";
-  };
   const applyF = () => { flt = {q:document.getElementById("fq").value, status:document.getElementById("fs").value, rider:document.getElementById("fr").value, from:document.getElementById("ff").value, to:document.getElementById("ft").value}; ordersTab(); };
   ["fq","fs","fr","ff","ft"].forEach(id=>document.getElementById(id).onchange=applyF);
   document.getElementById("fcsv").onclick = () => {
@@ -272,37 +231,6 @@ async function ordersTab(){
       ${o.proof_path?`<button data-proof="${esc(o.proof_path)}">View proof</button>`:""}
       <button data-link="${o.tracking_token}">Share tracking link</button></div></div>`;
   }
-}
-
-function loadTess(){
-  return window.Tesseract ? Promise.resolve() : new Promise((res,rej)=>{
-    const t = document.createElement("script");
-    t.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
-    t.onload = res; t.onerror = () => rej(new Error("Could not load the scanner. Check your internet connection."));
-    document.head.appendChild(t);
-  });
-}
-async function prepImage(file){
-  const bmp = await createImageBitmap(file);
-  const k = Math.min(1, 1800/Math.max(bmp.width, bmp.height));
-  const c = document.createElement("canvas"); c.width = Math.round(bmp.width*k); c.height = Math.round(bmp.height*k);
-  const x = c.getContext("2d"); x.filter = "grayscale(1) contrast(1.35)"; x.drawImage(bmp, 0, 0, c.width, c.height);
-  return c;
-}
-function parseOrder(text){
-  const lines = text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean), o = {};
-  const take = re => { for (const l of lines) { const m = l.match(re); if (m && m[1].trim()) return m[1].trim(); } return ""; };
-  const ph = text.match(/(?:\+?233|0)[\s\-.]?\d{2}[\s\-.]?\d{3}[\s\-.]?\d{4}/);
-  if (ph) o.phone = ph[0].replace(/[\s\-.]/g,"");
-  o.name = take(/(?:customer|recipient|receiver|name)\s*(?:name)?\s*[:\-]\s*(.+)/i);
-  o.pickup = take(/(?:pick\s*-?\s*up|collect(?:ion)?|from)\s*(?:address|location)?\s*[:\-]\s*(.+)/i);
-  o.dropoff = take(/(?:drop\s*-?\s*off|deliver(?:y)?(?:\s*(?:to|address|location))?|destination|address|location)\s*[:\-]\s*(.+)/i);
-  const pm = text.match(/(?:GH[S₵C]?|₵|price|amount|total|fee|cost)\s*[:\-]?\s*₵?\s*(\d+(?:[.,]\d{1,2})?)/i);
-  if (pm) o.price = pm[1].replace(",",".");
-  o.notes = take(/(?:notes?|remarks?|comments?|items?|package)\s*[:\-]\s*(.+)/i);
-  if (!o.name) o.name = lines.find(l => /^[A-Za-z][A-Za-z .'-]{2,40}$/.test(l) && l.split(/\s+/).length<=4 && !/^(delivery|note|invoice|receipt|order|waybill|customer|phone|tel|price|amount|notes?)\b/i.test(l)) || "";
-  if (!o.dropoff) o.dropoff = lines.find(l => l.length>=8 && l!==o.name && l!==o.pickup && !/\d{9,}/.test(l.replace(/[\s\-.]/g,"")) && !/^(customer|name|phone|tel|price|amount|notes?)\b/i.test(l)) || "";
-  return o;
 }
 
 async function summaryTab(){
