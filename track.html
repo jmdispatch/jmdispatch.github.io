@@ -6,10 +6,12 @@
 <title>Track your delivery</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
-:root{--bg:#f5f6f4;--card:#fff;--ink:#1d2421;--mute:#68736d;--line:#dde2de;--brand:#0f6b4f;--warn:#b3261e}
-@media (prefers-color-scheme:dark){:root{--bg:#141a17;--card:#1d2521;--ink:#eef2ef;--mute:#9aa7a0;--line:#2e3a34;--brand:#3fb68b;--warn:#ff8a80}}
-*{box-sizing:border-box}body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
-main{max-width:520px;margin:0 auto;padding:16px}h1{font-size:1.2rem;margin:0 0 2px}
+:root{--bg:#f1f5f2;--bg2:#e3ede6;--dot:rgba(15,107,79,.10);--card:#fff;--ink:#1d2421;--mute:#66726b;--line:#d8e0da;--brand:#0f6b4f;--gold:#e0a526;--warn:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#111815;--bg2:#17211c;--dot:rgba(63,182,139,.09);--card:#1b2420;--ink:#eef2ef;--mute:#9aa7a0;--line:#2b3832;--brand:#3fb68b;--gold:#f0b93a;--warn:#ff8a80}}
+*{box-sizing:border-box}body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background-color:var(--bg);background-image:radial-gradient(circle at 1px 1px,var(--dot) 1.2px,transparent 0),linear-gradient(180deg,var(--bg) 0,var(--bg2) 100%);background-size:22px 22px,100% 100%;background-attachment:fixed;min-height:100vh;display:flex;flex-direction:column}
+header{padding:14px 16px;border-radius:12px;color:#fff;background:linear-gradient(135deg,#0b5a43,#128a66);border-bottom:4px solid var(--gold)}header h1{color:#fff;margin:0}header .mute{color:rgba(255,255,255,.82)}
+footer{text-align:center;padding:18px 16px 26px;color:var(--mute);font-size:.85rem}footer b{color:var(--brand)}
+main{max-width:520px;margin:0 auto;padding:16px;width:100%;flex:1}h1{font-size:1.2rem;margin:0 0 2px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:12px}
 .big{font-size:1.5rem;font-weight:700;color:var(--brand);margin:4px 0}.mute{color:var(--mute);font-size:.9rem}
 ol{list-style:none;margin:10px 0 0;padding:0}li{display:flex;gap:10px;align-items:flex-start;padding:7px 0}
@@ -19,7 +21,8 @@ li:not(.done):not(.now){color:var(--mute)}.err{color:var(--warn)}
 </style>
 </head>
 <body>
-<main><h1 id="co">Delivery tracking</h1><div class="mute">This page updates automatically.</div><div id="out"></div></main>
+<main><header><h1 id="co">Delivery tracking</h1><div class="mute">This page updates automatically.</div></header><div id="out"></div></main>
+<footer>Developed by <b>JMAD Tech &amp; Consult</b></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script>
