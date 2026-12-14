@@ -1,6 +1,6 @@
 {
-  "name": "JMAD Delivery",
-  "short_name": "JMAD",
+  "name": "JMAD Dispatch",
+  "short_name": "JMAD Dispatch",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
