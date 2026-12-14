@@ -180,6 +180,15 @@ async function ordersTab(){
     const {error} = await sb.rpc("update_order_status",{p_order_id:s.dataset.status,p_status:s.value});
     if (error) alert(error.message); staffView();
   });
+  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{
+    const o = (orders||[]).find(x=>x.id===b.dataset.del); if (!o) return;
+    if (!confirm("Delete the order for "+(o.customer_name||"this customer")+"?\n\nThis cannot be undone. Its history and tracking link will be removed too.")) return;
+    const {data, error} = await sb.from("orders").delete().eq("id", o.id).eq("company_id", me.company_id).select("id");
+    if (error) return alert(error.message);
+    if (!data || !data.length) return alert("Could not delete this order.");
+    if (o.proof_path) { try { await sb.storage.from("proof-of-delivery").remove([o.proof_path]); } catch(_) {} }
+    ordersTab();
+  });
   document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{
     const o = (orders||[]).find(x=>x.id===b.dataset.edit); if (!o) return;
     const d = document.createElement("dialog");
@@ -212,7 +221,7 @@ async function ordersTab(){
   function orderCard(o){
     const sel = (cur)=>STATUSES.map(s=>`<option ${s===cur?"selected":""} value="${s}">${label(s)}</option>`).join("");
     const rsel = riderOpts.replace(`value="${o.rider_id}"`, `value="${o.rider_id}" selected`);
-    return `<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(o.customer_name||"No name")}</b><span style="flex:none;min-width:0;display:flex;gap:6px;align-items:center"><span class="badge">${label(o.status)}</span><button data-edit="${o.id}" aria-label="Edit order" title="Edit order" style="padding:4px 10px;min-width:0">✎</button></span></div>
+    return `<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(o.customer_name||"No name")}</b><span style="flex:none;min-width:0;display:flex;gap:6px;align-items:center"><span class="badge">${label(o.status)}</span><button data-edit="${o.id}" aria-label="Edit order" title="Edit order" style="padding:4px 10px;min-width:0">✎</button><button data-del="${o.id}" aria-label="Delete order" title="Delete order" style="padding:4px 10px;min-width:0;color:var(--warn)">🗑</button></span></div>
       <div class="mute">${esc(o.customer_phone||"")}</div>
       <div>${esc(o.pickup_address||"—")} → ${esc(o.dropoff_address)}</div>
       <div class="mute">${o.price!=null?"GH₵ "+Number(o.price).toFixed(2):""} ${esc(o.notes||"")}</div>
