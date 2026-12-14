@@ -92,7 +92,7 @@ async function staffView(){
     b.classList.toggle("on", b.dataset.t===tab);
     b.onclick=()=>{tab=b.dataset.t; staffView();};
   });
-  const {data} = await sb.from("company_members").select("user_id,full_name,phone,active").eq("company_id", me.company_id).eq("role","rider").order("full_name");
+  const {data} = await sb.from("company_members").select("user_id,full_name,phone,active,commission_percent").eq("company_id", me.company_id).eq("role","rider").order("full_name");
   riders = data || [];
   tab==="orders" ? ordersTab() : tab==="riders" ? ridersTab() : summaryTab();
 }
@@ -124,11 +124,20 @@ async function ordersTab(){
     <div class="row"><div><label for="ff">Created from</label><input id="ff" type="date" value="${flt.from}"></div>
     <div><label for="ft">Created to</label><input id="ft" type="date" value="${flt.to}"></div></div>
     <div class="row" style="margin-top:8px;align-items:center"><span class="mute">${(orders||[]).length} order${(orders||[]).length===1?"":"s"}${filtered?" match":""}${(orders||[]).length===100?" (showing latest 100)":""}</span>
-    ${filtered?'<button id="fclr">Clear filters</button>':""}</div></div>
+    ${filtered?'<button id="fclr">Clear filters</button>':""}<button id="fcsv">Export CSV</button></div></div>
   <div id="list">${error?`<p class="err">${esc(error.message)}</p>`:""}${(orders||[]).map(orderCard).join("") || '<p class="mute">${filtered?"No orders match these filters.":"No orders yet. Add the first one above."}</p>'}</div>`;
 
   const applyF = () => { flt = {q:document.getElementById("fq").value, status:document.getElementById("fs").value, rider:document.getElementById("fr").value, from:document.getElementById("ff").value, to:document.getElementById("ft").value}; ordersTab(); };
   ["fq","fs","fr","ff","ft"].forEach(id=>document.getElementById(id).onchange=applyF);
+  document.getElementById("fcsv").onclick = () => {
+    const names = Object.fromEntries(riders.map(r=>[r.user_id, r.full_name]));
+    const cell = v => '"' + String(v ?? "").replace(/"/g,'""') + '"';
+    const head = ["Created","Customer","Phone","Pickup","Drop-off","Price","Rider","Status","Completed","Notes"];
+    const lines = (orders||[]).map(o=>[o.created_at,o.customer_name,o.customer_phone,o.pickup_address,o.dropoff_address,o.price,names[o.rider_id]||"",o.status,o.completed_at,o.notes].map(cell).join(","));
+    const blob = new Blob(["\ufeff"+[head.map(cell).join(","),...lines].join("\n")],{type:"text/csv"});
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+    a.download = "orders-"+new Date().toLocaleDateString("en-CA")+".csv"; a.click();
+  };
   const clr = document.getElementById("fclr");
   if (clr) clr.onclick = () => { flt = {q:"",status:"",rider:"",from:"",to:""}; ordersTab(); };
   document.getElementById("save").onclick = async () => {
@@ -174,24 +183,26 @@ async function summaryTab(){
   if (error) { body.innerHTML = `<p class="err">${esc(error.message)}</p>`; return; }
   const names = Object.fromEntries(riders.map(r=>[r.user_id, r.full_name]));
   const by = {};
-  let td=0, tf=0, tv=0;
+  let td=0, tf=0, tv=0, te=0;
+  const pct = Object.fromEntries(riders.map(r=>[r.user_id, Number(r.commission_percent||0)]));
   (data||[]).forEach(o=>{
     const k = o.rider_id || "none";
-    by[k] = by[k] || {n: names[k] || "Unassigned", d:0, f:0, v:0};
-    if (o.status==="delivered") { by[k].d++; by[k].v += Number(o.price||0); td++; tv += Number(o.price||0); }
+    by[k] = by[k] || {n: names[k] || "Unassigned", d:0, f:0, v:0, e:0};
+    if (o.status==="delivered") { const pr = Number(o.price||0), ea = pr*(pct[k]||0)/100; by[k].d++; by[k].v += pr; by[k].e += ea; td++; tv += pr; te += ea; }
     else { by[k].f++; tf++; }
   });
   const rows = Object.values(by).sort((a,b)=>b.d-a.d);
   const money = n => "GH₵ " + n.toFixed(2);
   const pretty = start.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
-  const text = `${me.companies.name} – ${pretty}\nDelivered: ${td}\nFailed: ${tf}\nValue delivered: ${money(tv)}\n\n` +
-    rows.map(r=>`${r.n}: ${r.d} delivered, ${r.f} failed, ${money(r.v)}`).join("\n");
+  const text = `${me.companies.name} – ${pretty}\nDelivered: ${td}\nFailed: ${tf}\nValue delivered: ${money(tv)}\nRider earnings: ${money(te)}\n\n` +
+    rows.map(r=>`${r.n}: ${r.d} delivered, ${r.f} failed, ${money(r.v)}, earns ${money(r.e)}`).join("\n");
   body.innerHTML = `<div class="card"><label for="sd">Day</label><input id="sd" type="date" value="${sumDate}"></div>
   <div class="card"><b>${esc(pretty)}</b>
     <div class="row" style="margin-top:8px"><div><div class="mute">Delivered</div><b style="font-size:1.4rem">${td}</b></div>
     <div><div class="mute">Failed</div><b style="font-size:1.4rem">${tf}</b></div>
-    <div><div class="mute">Value delivered</div><b style="font-size:1.4rem">${money(tv)}</b></div></div></div>
-  ${rows.map(r=>`<div class="card"><b>${esc(r.n)}</b><div class="mute">${r.d} delivered · ${r.f} failed · ${money(r.v)}</div></div>`).join("") || '<p class="mute">No completed deliveries on this day.</p>'}
+    <div><div class="mute">Value delivered</div><b style="font-size:1.4rem">${money(tv)}</b></div>
+    <div><div class="mute">Rider earnings</div><b style="font-size:1.4rem">${money(te)}</b></div></div></div>
+  ${rows.map(r=>`<div class="card"><b>${esc(r.n)}</b><div class="mute">${r.d} delivered · ${r.f} failed · ${money(r.v)} · earns ${money(r.e)}</div></div>`).join("") || '<p class="mute">No completed deliveries on this day.</p>'}
   ${rows.length?'<button class="p" id="cp" style="width:100%">Copy summary</button>':""}`;
   document.getElementById("sd").onchange = e => { sumDate = e.target.value || sumDate; summaryTab(); };
   const cp = document.getElementById("cp");
@@ -212,7 +223,8 @@ function ridersTab(){
     <p class="err" id="rmsg"></p><button class="p" id="addr">Create rider</button></details>
   ${riders.map(r=>`<div class="card"><b>${esc(r.full_name)}</b> <span class="mute">${esc(r.phone||"")}</span>
     ${r.active?"":'<span class="badge">inactive</span>'}
-    <div class="row" style="margin-top:6px"><button data-toggle="${r.user_id}" data-active="${r.active}">${r.active?"Deactivate":"Reactivate"}</button><button data-reset="${r.user_id}" data-name="${esc(r.full_name)}">Reset password</button></div></div>`).join("") || '<p class="mute">No riders yet.</p>'}`;
+    <div class="mute">Commission: ${Number(r.commission_percent||0)}% of delivered value</div>
+    <div class="row" style="margin-top:6px"><button data-toggle="${r.user_id}" data-active="${r.active}">${r.active?"Deactivate":"Reactivate"}</button><button data-reset="${r.user_id}" data-name="${esc(r.full_name)}">Reset password</button><button data-comm="${r.user_id}" data-pct="${Number(r.commission_percent||0)}">Set commission</button></div></div>`).join("") || '<p class="mute">No riders yet.</p>'}`;
   document.getElementById("addr").onclick = async () => {
     const v = id => document.getElementById(id).value.trim(), m = document.getElementById("rmsg");
     m.textContent = "Creating…";
@@ -231,6 +243,15 @@ function ridersTab(){
     let t = data?.error || (error && error.message);
     if (error) { try { const j = await error.context?.json(); t = j?.error || t; } catch(_){} }
     alert(t ? "Could not reset: "+t : "Password changed for "+b.dataset.name+". Tell them the new password.");
+  });
+  document.querySelectorAll("[data-comm]").forEach(b=>b.onclick=async()=>{
+    const v = prompt("Commission percent for this rider (0 to 100):", b.dataset.pct);
+    if (v===null) return;
+    const n = Number(v);
+    if (!isFinite(n) || n<0 || n>100 || v.trim()==="") return alert("Enter a number from 0 to 100.");
+    const {error} = await sb.from("company_members").update({commission_percent:n}).eq("user_id",b.dataset.comm).eq("company_id",me.company_id);
+    if (error) return alert(error.message);
+    staffView();
   });
   document.querySelectorAll("[data-toggle]").forEach(b=>b.onclick=async()=>{
     await sb.from("company_members").update({active: b.dataset.active!=="true"}).eq("user_id",b.dataset.toggle).eq("company_id",me.company_id);
