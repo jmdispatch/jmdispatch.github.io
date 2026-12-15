@@ -24,6 +24,9 @@ header button{background:rgba(255,255,255,.16);color:#fff;border-color:rgba(255,
 .card{box-shadow:0 1px 3px rgba(11,60,45,.08)}
 a[href^="tel:"]{color:var(--brand);font-weight:600;text-decoration:none}
 dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);width:min(92vw,480px);padding:16px}dialog::backdrop{background:rgba(0,0,0,.45)}
+.dh{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;flex:none;min-width:0;margin-left:auto;padding:7px 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:.9rem}
+.stop.dragging{box-shadow:0 8px 22px rgba(0,0,0,.28);outline:2px solid var(--brand);position:relative;z-index:2}
+#list.route{grid-template-columns:1fr!important;max-width:760px}
 footer{text-align:center;padding:18px 16px 26px;color:var(--mute);font-size:.85rem}footer b{color:var(--brand)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
 label{display:block;font-size:.85rem;color:var(--mute);margin:8px 0 2px}
@@ -62,6 +65,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $app = document.getElementById("app");
 const STATUSES = ["pending","assigned","picked_up","in_transit","delivered","failed"];
 const label = s => s.replace("_"," ");
+const byRoute = (a,b) => (a.route_position ?? 1e9) - (b.route_position ?? 1e9) || new Date(a.created_at) - new Date(b.created_at);
 const fmt = d => new Date(d).toLocaleString("en-GB",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let me = null, tab = "orders", riders = [];
@@ -129,6 +133,14 @@ async function ordersTab(){
   if (t) q = q.or(`customer_name.ilike.%${t}%,customer_phone.ilike.%${t}%,dropoff_address.ilike.%${t}%,pickup_address.ilike.%${t}%`);
   const {data:orders, error} = await q.order("created_at",{ascending:false}).limit(100);
   const filtered = flt.q || flt.status || flt.rider || flt.from || flt.to;
+  const isOpenO = o => ["assigned","picked_up","in_transit"].includes(o.status);
+  const routeMode = !!(flt.rider && flt.rider!=="none" && !flt.q && !flt.status && !flt.from && !flt.to);
+  if (routeMode && orders) orders.sort((a,b)=> isOpenO(b)-isOpenO(a) || (isOpenO(a) ? byRoute(a,b) : 0));
+  const routeOpen = routeMode && orders ? orders.filter(isOpenO).length : 0;
+  let stopN = 0;
+  const hint = routeMode ? '<div class="mute" style="margin-top:6px">Route mode: hold the ⠿ Drag handle and slide a stop up or down.</div>'
+    : (flt.rider && flt.rider!=="none" ? '<div class="mute" style="margin-top:6px">Clear search, status and date filters to arrange this rider\'s route.</div>'
+    : '<div class="mute" style="margin-top:6px">Select a rider to arrange their route.</div>');
   const filterRiderOpts = `<option value="">All riders</option><option value="none">Unassigned</option>` + riders.map(r=>`<option value="${r.user_id}" ${flt.rider===r.user_id?"selected":""}>${esc(r.full_name)}</option>`).join("");
   const filterStatusOpts = `<option value="">All statuses</option>` + STATUSES.map(s=>`<option value="${s}" ${flt.status===s?"selected":""}>${label(s)}</option>`).join("");
   document.getElementById("body").innerHTML = `
@@ -145,8 +157,8 @@ async function ordersTab(){
     <div class="row"><div><label for="ff">Created from</label><input id="ff" type="date" value="${flt.from}"></div>
     <div><label for="ft">Created to</label><input id="ft" type="date" value="${flt.to}"></div></div>
     <div class="row" style="margin-top:8px;align-items:center"><span class="mute">${(orders||[]).length} order${(orders||[]).length===1?"":"s"}${filtered?" match":""}${(orders||[]).length===100?" (showing latest 100)":""}</span>
-    ${filtered?'<button id="fclr">Clear filters</button>':""}<button id="fcsv">Export CSV</button></div></div>
-  <div id="list">${error?`<p class="err">${esc(error.message)}</p>`:""}${(orders||[]).map(orderCard).join("") || '<p class="mute">${filtered?"No orders match these filters.":"No orders yet. Add the first one above."}</p>'}</div>`;
+    ${filtered?'<button id="fclr">Clear filters</button>':""}<button id="fcsv">Export CSV</button></div>${hint}</div>
+  <div id="list"${routeMode?' class="route"':""}>${error?`<p class="err">${esc(error.message)}</p>`:""}${(orders||[]).map(orderCard).join("") || '<p class="mute">${filtered?"No orders match these filters.":"No orders yet. Add the first one above."}</p>'}</div>`;
 
   const applyF = () => { flt = {q:document.getElementById("fq").value, status:document.getElementById("fs").value, rider:document.getElementById("fr").value, from:document.getElementById("ff").value, to:document.getElementById("ft").value}; ordersTab(); };
   ["fq","fs","fr","ff","ft"].forEach(id=>document.getElementById(id).onchange=applyF);
@@ -189,6 +201,10 @@ async function ordersTab(){
     if (o.proof_path) { try { await sb.storage.from("proof-of-delivery").remove([o.proof_path]); } catch(_) {} }
     ordersTab();
   });
+  enableDrag(document.getElementById("list"), async ids => {
+    const {error} = await sb.rpc("set_route_order", {p_order_ids: ids});
+    if (error) { alert(error.message); ordersTab(); }
+  });
   document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{
     const o = (orders||[]).find(x=>x.id===b.dataset.edit); if (!o) return;
     const d = document.createElement("dialog");
@@ -219,9 +235,12 @@ async function ordersTab(){
   document.querySelectorAll("[data-proof]").forEach(b=>b.onclick=()=>showProof(b.dataset.proof));
 
   function orderCard(o){
+    const n = routeMode && isOpenO(o) ? ++stopN : 0;
+    const routeRow = n ? `<div class="row" style="align-items:center;margin:6px 0"><span class="badge stopn" style="flex:none;min-width:0">Stop ${n}</span><span class="dh" role="button" aria-label="Drag to reorder" title="Drag to reorder">⠿ Drag</span></div>` : "";
     const sel = (cur)=>STATUSES.map(s=>`<option ${s===cur?"selected":""} value="${s}">${label(s)}</option>`).join("");
     const rsel = riderOpts.replace(`value="${o.rider_id}"`, `value="${o.rider_id}" selected`);
-    return `<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(o.customer_name||"No name")}</b><span style="flex:none;min-width:0;display:flex;gap:6px;align-items:center"><span class="badge">${label(o.status)}</span><button data-edit="${o.id}" aria-label="Edit order" title="Edit order" style="padding:4px 10px;min-width:0">✎</button><button data-del="${o.id}" aria-label="Delete order" title="Delete order" style="padding:4px 10px;min-width:0;color:var(--warn)">🗑</button></span></div>
+    return `<div class="card${n?" stop":""}"${n?` data-id="${o.id}"`:""}><div class="row" style="justify-content:space-between"><b>${esc(o.customer_name||"No name")}</b><span style="flex:none;min-width:0;display:flex;gap:6px;align-items:center"><span class="badge">${label(o.status)}</span><button data-edit="${o.id}" aria-label="Edit order" title="Edit order" style="padding:4px 10px;min-width:0">✎</button><button data-del="${o.id}" aria-label="Delete order" title="Delete order" style="padding:4px 10px;min-width:0;color:var(--warn)">🗑</button></span></div>
+      ${routeRow}
       <div class="mute">${esc(o.customer_phone||"")}</div>
       <div>${esc(o.pickup_address||"—")} → ${esc(o.dropoff_address)}</div>
       <div class="mute">${o.price!=null?"GH₵ "+Number(o.price).toFixed(2):""} ${esc(o.notes||"")}</div>
@@ -231,6 +250,41 @@ async function ordersTab(){
       ${o.proof_path?`<button data-proof="${esc(o.proof_path)}">View proof</button>`:""}
       <button data-link="${o.tracking_token}">Share tracking link</button></div></div>`;
   }
+}
+
+function enableDrag(root, onDrop){
+  root.querySelectorAll(".dh").forEach(h=>{
+    h.addEventListener("pointerdown", e=>{
+      const card = h.closest(".stop"); if (!card) return;
+      e.preventDefault();
+      try { h.setPointerCapture(e.pointerId); } catch(_){}
+      const parent = card.parentElement;
+      const ids0 = [...parent.querySelectorAll(":scope > .stop")].map(x=>x.dataset.id).join();
+      let y = e.clientY, raf = 0, live = true;
+      card.classList.add("dragging");
+      const mid = el => { const r = el.getBoundingClientRect(); return r.top + r.height/2; };
+      const tick = () => {
+        if (!live) return;
+        if (y < 90) scrollBy(0,-10); else if (y > innerHeight-90) scrollBy(0,10);
+        let p = card.previousElementSibling;
+        while (p && p.classList.contains("stop") && y < mid(p)) { card.after(p); p = card.previousElementSibling; }
+        let n = card.nextElementSibling;
+        while (n && n.classList.contains("stop") && y > mid(n)) { card.before(n); n = card.nextElementSibling; }
+        parent.querySelectorAll(":scope > .stop .stopn").forEach((el,i)=>el.textContent = "Stop "+(i+1));
+        raf = requestAnimationFrame(tick);
+      };
+      const move = ev => { y = ev.clientY; };
+      const up = () => {
+        live = false; cancelAnimationFrame(raf);
+        h.removeEventListener("pointermove", move); h.removeEventListener("pointerup", up); h.removeEventListener("pointercancel", up);
+        card.classList.remove("dragging");
+        const ids = [...parent.querySelectorAll(":scope > .stop")].map(x=>x.dataset.id);
+        if (ids.join() !== ids0) onDrop(ids);
+      };
+      h.addEventListener("pointermove", move); h.addEventListener("pointerup", up); h.addEventListener("pointercancel", up);
+      tick();
+    });
+  });
 }
 
 async function summaryTab(){
@@ -327,12 +381,15 @@ async function riderView(){
   const body = document.getElementById("body");
   if (error) return body.innerHTML = `<p class="err">${esc(error.message)}</p>`;
   const isOpen = o => ["assigned","picked_up","in_transit"].includes(o.status);
-  orders.sort((a,b)=>isOpen(b)-isOpen(a));
+  orders.sort((a,b)=> isOpen(b)-isOpen(a) || (isOpen(a) ? byRoute(a,b) : 0));
+  const openCount = orders.filter(isOpen).length; let stop = 0;
   let shown = false;
   body.innerHTML = orders.map(o=>{
     const next = {assigned:["picked_up","Picked up"], picked_up:["in_transit","On the way"], in_transit:["delivered","Delivered"]}[o.status];
     const open = ["assigned","picked_up","in_transit"].includes(o.status);
-    return `${!open&&!shown&&(shown=true)?'<h2>Completed today</h2>':''}<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(o.customer_name||"Delivery")}</b><span class="badge">${label(o.status)}</span></div>
+    const n = open ? ++stop : 0;
+    return `${!open&&!shown&&(shown=true)?'<h2>Completed today</h2>':''}<div class="card${open?" stop":""}"${open?` data-id="${o.id}"`:""}><div class="row" style="justify-content:space-between"><b>${esc(o.customer_name||"Delivery")}</b><span class="badge">${label(o.status)}</span></div>
+      ${open?`<div class="row" style="align-items:center;margin:6px 0"><span class="badge stopn" style="flex:none;min-width:0">Stop ${n}</span><span class="dh" role="button" aria-label="Drag to reorder" title="Drag to reorder">⠿ Drag</span></div>`:""}
       ${o.customer_phone?`<a href="tel:${esc(o.customer_phone)}">${esc(o.customer_phone)}</a>`:""}
       <div>Pickup: ${esc(o.pickup_address||"—")}</div><div>Drop-off: ${esc(o.dropoff_address)}</div>
       <div class="mute">${esc(o.notes||"")}</div>
@@ -360,6 +417,10 @@ async function riderView(){
     const {error}=await sb.rpc("update_order_status",{p_order_id:id,p_status:to});
     if (error) return fail(id,error.message);
     riderView();
+  });
+  enableDrag(body, async ids => {
+    const {error} = await sb.rpc("set_route_order", {p_order_ids: ids});
+    if (error) { alert(error.message); riderView(); }
   });
   document.querySelectorAll("[data-fail]").forEach(b=>b.onclick=async()=>{
     if (!confirm("Mark this delivery as failed?")) return;
