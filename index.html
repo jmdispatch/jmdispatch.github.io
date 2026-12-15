@@ -11,8 +11,8 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
 <style>
-:root{--bg:#f1f5f2;--bg2:#e3ede6;--dot:rgba(15,107,79,.10);--card:#fff;--ink:#1d2421;--mute:#66726b;--line:#d8e0da;--brand:#0f6b4f;--brand-ink:#fff;--gold:#e0a526;--warn:#b3261e}
-@media (prefers-color-scheme:dark){:root{--bg:#111815;--bg2:#17211c;--dot:rgba(63,182,139,.09);--card:#1b2420;--ink:#eef2ef;--mute:#9aa7a0;--line:#2b3832;--brand:#3fb68b;--brand-ink:#08130e;--gold:#f0b93a;--warn:#ff8a80}}
+:root{--bg:#f1f5f2;--bg2:#e3ede6;--dot:rgba(15,107,79,.10);--card:#fff;--ink:#1d2421;--mute:#66726b;--line:#d8e0da;--brand:#0f6b4f;--brand-ink:#fff;--gold:#e0a526;--yellow:#f2b705;--warn:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#111815;--bg2:#17211c;--dot:rgba(63,182,139,.09);--card:#1b2420;--ink:#eef2ef;--mute:#9aa7a0;--line:#2b3832;--brand:#3fb68b;--brand-ink:#08130e;--gold:#f0b93a;--yellow:#ffd23f;--warn:#ff8a80}}
 *{box-sizing:border-box}
 body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background-color:var(--bg);background-image:radial-gradient(circle at 1px 1px,var(--dot) 1.2px,transparent 0),linear-gradient(180deg,var(--bg) 0,var(--bg2) 100%);background-size:22px 22px,100% 100%;background-attachment:fixed;min-height:100vh;display:flex;flex-direction:column}
 main{width:100%;flex:1}
@@ -24,11 +24,13 @@ header button{background:rgba(255,255,255,.16);color:#fff;border-color:rgba(255,
 .card{box-shadow:0 1px 3px rgba(11,60,45,.08)}
 a[href^="tel:"]{color:var(--brand);font-weight:600;text-decoration:none}
 dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);width:min(92vw,480px);padding:16px}dialog::backdrop{background:rgba(0,0,0,.45)}
-.dh{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;flex:none;min-width:0;margin-left:auto;padding:7px 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:.9rem}
-.stop.dragging{box-shadow:0 8px 22px rgba(0,0,0,.28);outline:2px solid var(--brand);position:relative;z-index:2}
+.stop{position:relative;padding-right:58px;transition:scale .15s ease,box-shadow .15s ease}
+.dh{position:absolute;right:6px;top:50%;margin-top:-28px;width:44px;height:56px;display:flex;align-items:center;justify-content:center;font-size:1.8rem;line-height:1;color:var(--mute);background:none;border:0;padding:0;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.stop.dragging{scale:1.03;box-shadow:0 14px 30px rgba(0,0,0,.30);z-index:5;cursor:grabbing}
+.stop.dragging .dh{color:var(--brand);cursor:grabbing}
 #list.route{grid-template-columns:1fr!important;max-width:760px}
 footer{text-align:center;padding:18px 16px 26px;color:var(--mute);font-size:.85rem}footer b{color:var(--brand)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+.card{background:var(--card);border:2px solid var(--yellow);border-radius:10px;padding:12px;margin-bottom:10px}
 label{display:block;font-size:.85rem;color:var(--mute);margin:8px 0 2px}
 input,select,textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 button{font:inherit;padding:10px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
@@ -236,7 +238,7 @@ async function ordersTab(){
 
   function orderCard(o){
     const n = routeMode && isOpenO(o) ? ++stopN : 0;
-    const routeRow = n ? `<div class="row" style="align-items:center;margin:6px 0"><span class="badge stopn" style="flex:none;min-width:0">Stop ${n}</span><span class="dh" role="button" aria-label="Drag to reorder" title="Drag to reorder">⠿ Drag</span></div>` : "";
+    const routeRow = n ? `<div class="row" style="align-items:center;margin:6px 0"><span class="badge stopn" style="flex:none;min-width:0">Stop ${n}</span><span class="dh" role="button" aria-label="Drag to reorder" title="Drag to reorder">⠿</span></div>` : "";
     const sel = (cur)=>STATUSES.map(s=>`<option ${s===cur?"selected":""} value="${s}">${label(s)}</option>`).join("");
     const rsel = riderOpts.replace(`value="${o.rider_id}"`, `value="${o.rider_id}" selected`);
     return `<div class="card${n?" stop":""}"${n?` data-id="${o.id}"`:""}><div class="row" style="justify-content:space-between"><b>${esc(o.customer_name||"No name")}</b><span style="flex:none;min-width:0;display:flex;gap:6px;align-items:center"><span class="badge">${label(o.status)}</span><button data-edit="${o.id}" aria-label="Edit order" title="Edit order" style="padding:4px 10px;min-width:0">✎</button><button data-del="${o.id}" aria-label="Delete order" title="Delete order" style="padding:4px 10px;min-width:0;color:var(--warn)">🗑</button></span></div>
@@ -258,27 +260,41 @@ function enableDrag(root, onDrop){
       const card = h.closest(".stop"); if (!card) return;
       e.preventDefault();
       try { h.setPointerCapture(e.pointerId); } catch(_){}
-      const parent = card.parentElement;
-      const ids0 = [...parent.querySelectorAll(":scope > .stop")].map(x=>x.dataset.id).join();
+      const parent = card.parentElement, op = card.offsetParent || document.body;
+      const stops = () => [...parent.querySelectorAll(":scope > .stop")];
+      const ids0 = stops().map(x=>x.dataset.id).join();
       let y = e.clientY, raf = 0, live = true;
+      const grab = y - (op.getBoundingClientRect().top + card.offsetTop);
+      const mid = el => el.offsetTop + el.offsetHeight/2;
+      card.style.transition = "scale .15s ease, box-shadow .15s ease";
       card.classList.add("dragging");
-      const mid = el => { const r = el.getBoundingClientRect(); return r.top + r.height/2; };
       const tick = () => {
         if (!live) return;
         if (y < 90) scrollBy(0,-10); else if (y > innerHeight-90) scrollBy(0,10);
+        const relTop = (y - grab) - op.getBoundingClientRect().top;
+        const center = relTop + card.offsetHeight/2;
+        let before = null;
+        const snap = () => { if (!before) { before = new Map(); stops().forEach(x=>{ if (x!==card) before.set(x, x.offsetTop); }); } };
         let p = card.previousElementSibling;
-        while (p && p.classList.contains("stop") && y < mid(p)) { card.after(p); p = card.previousElementSibling; }
+        while (p && p.classList.contains("stop") && center < mid(p)) { snap(); card.after(p); p = card.previousElementSibling; }
         let n = card.nextElementSibling;
-        while (n && n.classList.contains("stop") && y > mid(n)) { card.before(n); n = card.nextElementSibling; }
-        parent.querySelectorAll(":scope > .stop .stopn").forEach((el,i)=>el.textContent = "Stop "+(i+1));
+        while (n && n.classList.contains("stop") && center > mid(n)) { snap(); card.before(n); n = card.nextElementSibling; }
+        if (before) {
+          before.forEach((top, x) => { const d = top - x.offsetTop; if (d) x.animate([{transform:`translateY(${d}px)`},{transform:"translateY(0)"}], {duration:200, easing:"ease-out"}); });
+          stops().forEach((x,i)=>{ const b = x.querySelector(".stopn"); if (b) b.textContent = "Stop "+(i+1); });
+        }
+        card.style.transform = `translateY(${relTop - card.offsetTop}px)`;
         raf = requestAnimationFrame(tick);
       };
       const move = ev => { y = ev.clientY; };
       const up = () => {
         live = false; cancelAnimationFrame(raf);
         h.removeEventListener("pointermove", move); h.removeEventListener("pointerup", up); h.removeEventListener("pointercancel", up);
+        card.style.transition = "transform .22s ease, scale .15s ease, box-shadow .15s ease";
+        card.style.transform = "translateY(0px)";
         card.classList.remove("dragging");
-        const ids = [...parent.querySelectorAll(":scope > .stop")].map(x=>x.dataset.id);
+        setTimeout(() => { card.style.transition = ""; card.style.transform = ""; }, 240);
+        const ids = stops().map(x=>x.dataset.id);
         if (ids.join() !== ids0) onDrop(ids);
       };
       h.addEventListener("pointermove", move); h.addEventListener("pointerup", up); h.addEventListener("pointercancel", up);
@@ -389,7 +405,7 @@ async function riderView(){
     const open = ["assigned","picked_up","in_transit"].includes(o.status);
     const n = open ? ++stop : 0;
     return `${!open&&!shown&&(shown=true)?'<h2>Completed today</h2>':''}<div class="card${open?" stop":""}"${open?` data-id="${o.id}"`:""}><div class="row" style="justify-content:space-between"><b>${esc(o.customer_name||"Delivery")}</b><span class="badge">${label(o.status)}</span></div>
-      ${open?`<div class="row" style="align-items:center;margin:6px 0"><span class="badge stopn" style="flex:none;min-width:0">Stop ${n}</span><span class="dh" role="button" aria-label="Drag to reorder" title="Drag to reorder">⠿ Drag</span></div>`:""}
+      ${open?`<div class="row" style="align-items:center;margin:6px 0"><span class="badge stopn" style="flex:none;min-width:0">Stop ${n}</span><span class="dh" role="button" aria-label="Drag to reorder" title="Drag to reorder">⠿</span></div>`:""}
       ${o.customer_phone?`<a href="tel:${esc(o.customer_phone)}">${esc(o.customer_phone)}</a>`:""}
       <div>Pickup: ${esc(o.pickup_address||"—")}</div><div>Drop-off: ${esc(o.dropoff_address)}</div>
       <div class="mute">${esc(o.notes||"")}</div>
