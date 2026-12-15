@@ -29,6 +29,7 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);co
 .stop.dragging{scale:1.03;box-shadow:0 14px 30px rgba(0,0,0,.30);z-index:5;cursor:grabbing}
 .stop.dragging .dh{color:var(--brand);cursor:grabbing}
 #list.route{grid-template-columns:1fr!important;max-width:760px}
+#out{display:flex;align-items:center;justify-content:center;flex:none;padding:9px;line-height:0}
 footer{text-align:center;padding:18px 16px 26px;color:var(--mute);font-size:.85rem}footer b{color:var(--brand)}
 .card{background:var(--card);border:1px solid var(--yellow);border-radius:10px;padding:12px;margin-bottom:10px}
 label{display:block;font-size:.85rem;color:var(--mute);margin:8px 0 2px}
@@ -116,7 +117,7 @@ async function start(){
 }
 
 const shell = (inner) => `<header><div><h1>${esc(me.companies.name)}</h1><span class="mute">${esc(me.full_name)} · ${me.role}</span></div>
-  <button id="out">Sign out</button></header>${inner}`;
+  <button id="out" aria-label="Sign out" title="Sign out"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></button></header>${inner}`;
 function bindOut(){ document.getElementById("out").onclick = async()=>{ await sb.auth.signOut(); me=null; loginView(); }; }
 
 // ---------------- STAFF ----------------
