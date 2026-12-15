@@ -31,7 +31,11 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);co
 #list.route{grid-template-columns:1fr!important;max-width:760px}
 #out{display:flex;align-items:center;justify-content:center;flex:none;padding:9px;line-height:0}
 #ref{display:flex;align-items:center;justify-content:center;flex:none;padding:9px;line-height:0;color:var(--brand)}
-details.card:not([open]){width:fit-content;max-width:100%;padding:8px 14px}
+details.card:not([open]){width:fit-content;max-width:100%;padding:8px 10px}
+details.card>summary{list-style:none;display:flex;align-items:center;cursor:pointer;color:var(--brand)}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary svg{transition:transform .2s ease}
+details.card[open]>summary svg{transform:rotate(45deg)}
 footer{text-align:center;padding:18px 16px 26px;color:var(--mute);font-size:.85rem}footer b{color:var(--brand)}
 .card{background:var(--card);border:1px solid var(--yellow);border-radius:10px;padding:12px;margin-bottom:10px}
 label{display:block;font-size:.85rem;color:var(--mute);margin:8px 0 2px}
@@ -157,7 +161,7 @@ async function ordersTab(){
   const filterRiderOpts = `<option value="">All riders</option><option value="none">Unassigned</option>` + riders.map(r=>`<option value="${r.user_id}" ${flt.rider===r.user_id?"selected":""}>${esc(r.full_name)}</option>`).join("");
   const filterStatusOpts = `<option value="">All statuses</option>` + STATUSES.map(s=>`<option value="${s}" ${flt.status===s?"selected":""}>${label(s)}</option>`).join("");
   document.getElementById("body").innerHTML = `
-  <details class="card"><summary><b>New order</b></summary>
+  <details class="card"><summary aria-label="New order" title="New order"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></summary>
     <div class="row"><div><label>Customer name</label><input id="cn"></div><div><label>Customer phone</label><input id="cp" inputmode="tel"></div></div>
     <label>Pickup address</label><input id="pa"><label>Drop-off address</label><input id="da">
     <div class="row"><div><label>Price (GH₵)</label><input id="pr" type="number" step="0.01" inputmode="decimal"></div><div><label>Rider</label><select id="rd">${riderOpts}</select></div></div>
@@ -358,7 +362,7 @@ async function showProof(path){
 
 function ridersTab(){
   document.getElementById("body").innerHTML = `
-  <details class="card"><summary><b>Add rider</b></summary>
+  <details class="card"><summary aria-label="Add rider" title="Add rider"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></summary>
     <label>Full name</label><input id="rn"><label>Phone number</label><input id="rp" inputmode="tel" placeholder="024…">
     <label>Temporary password (min 8 characters)</label><input id="rw">
     <p class="err" id="rmsg"></p><button class="p" id="addr">Create rider</button></details>
