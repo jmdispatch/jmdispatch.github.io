@@ -38,7 +38,14 @@ button.p{background:var(--brand);color:var(--brand-ink);border-color:var(--brand
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:120px}
 .tabs{display:flex;gap:6px;margin-bottom:12px}.tabs button{flex:1}.tabs .on{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
-.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:.78rem;background:var(--line)}
+.badge{display:inline-block;padding:3px 11px;border-radius:99px;font-size:.78rem;font-weight:600;text-transform:capitalize;white-space:nowrap;background:var(--line)}
+.st-pending{background:rgba(104,115,109,.18);color:var(--mute)}
+.st-assigned{background:rgba(37,99,235,.14);color:#1d4ed8}
+.st-picked_up{background:rgba(217,119,6,.16);color:#b45309}
+.st-in_transit{background:rgba(124,58,237,.14);color:#6d28d9}
+.st-delivered{background:rgba(15,107,79,.16);color:var(--brand)}
+.st-failed{background:rgba(179,38,30,.14);color:var(--warn)}
+@media (prefers-color-scheme:dark){.st-assigned{background:rgba(96,165,250,.18);color:#93c5fd}.st-picked_up{background:rgba(251,191,36,.18);color:#fbbf24}.st-in_transit{background:rgba(167,139,250,.2);color:#c4b5fd}.st-delivered{background:rgba(63,182,139,.2)}.st-failed{background:rgba(255,138,128,.18)}}
 .mute{color:var(--mute);font-size:.9rem}.err{color:var(--warn);margin:8px 0}
 .hide{display:none}
 @media (min-width:900px){
@@ -238,10 +245,12 @@ async function ordersTab(){
 
   function orderCard(o){
     const n = routeMode && isOpenO(o) ? ++stopN : 0;
-    const routeRow = n ? `<div class="row" style="align-items:center;margin:6px 0"><span class="badge stopn" style="flex:none;min-width:0">Stop ${n}</span><span class="dh" role="button" aria-label="Drag to reorder" title="Drag to reorder">⠿</span></div>` : "";
+    const nameHtml = `<b>${esc(o.customer_name||"No name")}</b>`;
+    const stopHtml = `<span class="badge stopn" style="flex:none;min-width:0">Stop ${n}</span>`;
+    const routeRow = n ? `<div style="margin:6px 0">${nameHtml}<span class="dh" role="button" aria-label="Drag to reorder" title="Drag to reorder">⠿</span></div>` : "";
     const sel = (cur)=>STATUSES.map(s=>`<option ${s===cur?"selected":""} value="${s}">${label(s)}</option>`).join("");
     const rsel = riderOpts.replace(`value="${o.rider_id}"`, `value="${o.rider_id}" selected`);
-    return `<div class="card${n?" stop":""}"${n?` data-id="${o.id}"`:""}><div class="row" style="justify-content:space-between"><b>${esc(o.customer_name||"No name")}</b><span style="flex:none;min-width:0;display:flex;gap:6px;align-items:center"><span class="badge">${label(o.status)}</span><button data-edit="${o.id}" aria-label="Edit order" title="Edit order" style="padding:4px 10px;min-width:0">✎</button><button data-del="${o.id}" aria-label="Delete order" title="Delete order" style="padding:4px 10px;min-width:0;color:var(--warn)">🗑</button></span></div>
+    return `<div class="card${n?" stop":""}"${n?` data-id="${o.id}"`:""}><div class="row" style="justify-content:space-between">${n?stopHtml:nameHtml}<span style="flex:none;min-width:0;display:flex;gap:6px;align-items:center"><span class="badge st-${o.status}">${label(o.status)}</span><button data-edit="${o.id}" aria-label="Edit order" title="Edit order" style="padding:4px 10px;min-width:0">✎</button><button data-del="${o.id}" aria-label="Delete order" title="Delete order" style="padding:4px 10px;min-width:0;color:var(--warn)">🗑</button></span></div>
       ${routeRow}
       <div class="mute">${esc(o.customer_phone||"")}</div>
       <div>${esc(o.pickup_address||"—")} → ${esc(o.dropoff_address)}</div>
@@ -404,8 +413,10 @@ async function riderView(){
     const next = {assigned:["picked_up","Picked up"], picked_up:["in_transit","On the way"], in_transit:["delivered","Delivered"]}[o.status];
     const open = ["assigned","picked_up","in_transit"].includes(o.status);
     const n = open ? ++stop : 0;
-    return `${!open&&!shown&&(shown=true)?'<h2>Completed today</h2>':''}<div class="card${open?" stop":""}"${open?` data-id="${o.id}"`:""}><div class="row" style="justify-content:space-between"><b>${esc(o.customer_name||"Delivery")}</b><span class="badge">${label(o.status)}</span></div>
-      ${open?`<div class="row" style="align-items:center;margin:6px 0"><span class="badge stopn" style="flex:none;min-width:0">Stop ${n}</span><span class="dh" role="button" aria-label="Drag to reorder" title="Drag to reorder">⠿</span></div>`:""}
+    const nameHtml = `<b>${esc(o.customer_name||"Delivery")}</b>`;
+    const stopHtml = `<span class="badge stopn" style="flex:none;min-width:0">Stop ${n}</span>`;
+    return `${!open&&!shown&&(shown=true)?'<h2>Completed today</h2>':''}<div class="card${open?" stop":""}"${open?` data-id="${o.id}"`:""}><div class="row" style="justify-content:space-between">${open?stopHtml:nameHtml}<span class="badge st-${o.status}">${label(o.status)}</span></div>
+      ${open?`<div style="margin:6px 0">${nameHtml}<span class="dh" role="button" aria-label="Drag to reorder" title="Drag to reorder">⠿</span></div>`:""}
       ${o.customer_phone?`<a href="tel:${esc(o.customer_phone)}">${esc(o.customer_phone)}</a>`:""}
       <div>Pickup: ${esc(o.pickup_address||"—")}</div><div>Drop-off: ${esc(o.dropoff_address)}</div>
       <div class="mute">${esc(o.notes||"")}</div>
