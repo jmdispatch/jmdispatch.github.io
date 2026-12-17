@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="JMAD Dispatch">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
 :root{--bg:#f1f5f2;--bg2:#e3ede6;--dot:rgba(15,107,79,.10);--card:#fff;--ink:#1d2421;--mute:#66726b;--line:#d8e0da;--brand:#0f6b4f;--brand-ink:#fff;--gold:#e0a526;--yellow:#f2b705;--warn:#b3261e}
 @media (prefers-color-scheme:dark){:root{--bg:#111815;--bg2:#17211c;--dot:rgba(63,182,139,.09);--card:#1b2420;--ink:#eef2ef;--mute:#9aa7a0;--line:#2b3832;--brand:#3fb68b;--brand-ink:#08130e;--gold:#f0b93a;--yellow:#ffd23f;--warn:#ff8a80}}
@@ -36,6 +36,7 @@ details.card>summary{list-style:none;display:flex;align-items:center;cursor:poin
 details.card>summary::-webkit-details-marker{display:none}
 details.card>summary svg{transition:transform .2s ease}
 details.card[open]>summary svg{transform:rotate(45deg)}
+.fee b{color:var(--brand);font-size:1.05rem}
 footer{text-align:center;padding:18px 16px 26px;color:var(--mute);font-size:.85rem}footer b{color:var(--brand)}
 .card{background:var(--card);border:1px solid var(--yellow);border-radius:10px;padding:12px;margin-bottom:10px}
 label{display:block;font-size:.85rem;color:var(--mute);margin:8px 0 2px}
@@ -82,6 +83,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $app = document.getElementById("app");
 const STATUSES = ["pending","assigned","picked_up","in_transit","delivered","failed"];
 const label = s => s.replace("_"," ");
+const fee = v => { const n = Number(v); return "GHS " + (Number.isInteger(n) ? n : n.toFixed(2)); };
 const byRoute = (a,b) => (a.route_position ?? 1e9) - (b.route_position ?? 1e9) || new Date(a.created_at) - new Date(b.created_at);
 const fmt = d => new Date(d).toLocaleString("en-GB",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -427,6 +429,7 @@ async function riderView(){
       ${open?`<div style="margin:6px 0">${nameHtml}<span class="dh" role="button" aria-label="Drag to reorder" title="Drag to reorder">⠿</span></div>`:""}
       ${o.customer_phone?`<a href="tel:${esc(o.customer_phone)}">${esc(o.customer_phone)}</a>`:""}
       <div>Pickup: ${esc(o.pickup_address||"—")}</div><div>Drop-off: ${esc(o.dropoff_address)}</div>
+      ${o.price!=null&&o.price!==""?`<div class="fee">Delivery fee: <b>${fee(o.price)}</b></div>`:""}
       <div class="mute">${esc(o.notes||"")}</div>
       ${o.completed_at?`<div class="mute">${o.status==="failed"?"Failed":"Delivered"}: ${fmt(o.completed_at)}</div>`:""}
       ${open?`<div class="row" style="margin-top:8px">
