@@ -46,6 +46,7 @@ async function load(){
     : data.status==="delivered" ? "Delivered "+(data.completed_at?fmt(data.completed_at):"")
     : data.rider ? "Your rider is "+esc(data.rider)+"." : "A rider will be assigned shortly.";
   out.innerHTML = `<div class="card"><div class="big">${head}</div><div class="mute">${sub}</div>
+    ${data.pickup?`<div style="margin-top:10px"><span class="mute">Pickup point</span><br><b>${esc(data.pickup)}</b></div>`:""}
     <ol>${STEPS.map((s,i)=>`<li class="${!failed&&i<idx?"done":!failed&&i===idx?(data.status==="delivered"?"done":"now"):""}"><span class="dot"></span><span>${s[1]}${at[s[0]]?`<br><span class="mute">${fmt(at[s[0]])}</span>`:""}</span></li>`).join("")}</ol></div>`;
 }
 load(); setInterval(load, 30000);
