@@ -37,6 +37,7 @@ details.card>summary::-webkit-details-marker{display:none}
 details.card>summary svg{transition:transform .2s ease}
 details.card[open]>summary svg{transform:rotate(45deg)}
 .fee b{color:var(--brand);font-size:1.05rem}
+.contact{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 20px;margin-bottom:8px}.contact a{display:inline-flex;align-items:center;gap:6px;color:var(--brand);text-decoration:none;font-weight:600}
 footer{text-align:center;padding:18px 16px 26px;color:var(--mute);font-size:.85rem}footer b{color:var(--brand)}
 .card{background:var(--card);border:1px solid var(--yellow);border-radius:10px;padding:12px;margin-bottom:10px}
 label{display:block;font-size:.85rem;color:var(--mute);margin:8px 0 2px}
@@ -74,7 +75,9 @@ main{max-width:1400px}
 </head>
 <body>
 <main id="app"></main>
-<footer>Developed by <b>JMAD Tech &amp; Consult</b></footer>
+<footer>
+<div class="contact"><a href="mailto:jtconsult26@gmail.com" aria-label="Email JMAD Tech &amp; Consult"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg><span>jtconsult26@gmail.com</span></a><a href="https://wa.me/233257270925" target="_blank" rel="noopener" aria-label="WhatsApp JMAD Tech &amp; Consult"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><g transform="translate(7 7) scale(.42)"><path stroke-width="3.6" d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></g></svg><span>+233 25 727 0925</span></a></div>
+Developed by <b>JMAD Tech &amp; Consult</b></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script>
