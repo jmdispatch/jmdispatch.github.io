@@ -423,7 +423,12 @@ async function riderView(){
   orders.sort((a,b)=> isOpen(b)-isOpen(a) || (isOpen(a) ? byRoute(a,b) : 0));
   const openCount = orders.filter(isOpen).length; let stop = 0;
   let shown = false;
-  body.innerHTML = orders.map(o=>{
+  const {data:done} = await sb.from("orders").select("status,price").eq("rider_id", me.user_id).in("status",["delivered","failed"]).gte("completed_at", startOfDay.toISOString());
+  const dl = (done||[]).filter(x=>x.status==="delivered");
+  const total = dl.reduce((a,x)=>a+Number(x.price||0), 0), pct = Number(me.commission_percent||0);
+  const box = (l,v) => `<div class="card" style="margin:0"><div class="mute">${l}</div><b style="font-size:1.35rem;color:var(--brand)">${v}</b></div>`;
+  const sumCard = `<div class="row" style="margin-bottom:10px">${box("Total value delivered",fee(total))}${box("Earnings",fee(total*pct/100))}</div>`;
+  body.innerHTML = sumCard + (orders.map(o=>{
     const next = {assigned:["picked_up","Picked up"], picked_up:["in_transit","On the way"], in_transit:["delivered","Delivered"]}[o.status];
     const open = ["assigned","picked_up","in_transit"].includes(o.status);
     const n = open ? ++stop : 0;
@@ -441,7 +446,7 @@ async function riderView(){
         <button data-fail="${o.id}">Failed</button></div>
         ${o.status==="in_transit"?`<label>Photo proof (take before tapping Delivered)</label><input type="file" accept="image/*" capture="environment" data-photo="${o.id}">`:""}`:""}
       <p class="err hide" id="e${o.id}"></p></div>`;
-  }).join("") || '<p class="mute">No deliveries assigned to you right now.</p>';
+  }).join("") || '<p class="mute">No deliveries assigned to you right now.</p>');
 
   const fail = (id,t)=>{const e=document.getElementById("e"+id); e.textContent=t; e.classList.remove("hide");};
   document.querySelectorAll("[data-next]").forEach(b=>b.onclick=async()=>{
