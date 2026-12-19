@@ -46,6 +46,13 @@ header .mbtn{position:absolute;right:6px;top:50%;transform:translateY(-50%);widt
 .menu a,.menu .mitem{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:0;border-radius:8px;background:none;color:var(--ink);text-decoration:none;font:inherit;font-weight:600;cursor:pointer;text-align:left}
 .menu a:hover,.menu .mitem:hover{background:var(--bg)}
 .menu svg{color:var(--brand);flex:none}
+header{padding:7px 52px;border-bottom-width:3px}
+header>div{min-width:0;max-width:100%}
+header h1{font-size:1rem;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .mute{display:block;font-size:.72rem;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .mbtn{width:36px;height:36px}
+.tabs{position:sticky;top:var(--hh,56px);z-index:15;margin:0 0 8px;padding:6px 0;background:color-mix(in srgb,var(--bg) 92%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.tabs button{padding:5px 8px;font-size:.85rem;border-radius:8px}
 footer{text-align:center;padding:18px 16px 26px;color:var(--mute);font-size:.85rem}footer b{color:var(--brand)}
 .card{background:var(--card);border:1px solid var(--yellow);border-radius:10px;padding:12px;margin-bottom:10px}
 label{display:block;font-size:.85rem;color:var(--mute);margin:8px 0 2px}
@@ -125,7 +132,10 @@ function menuHtml(showExit){
   </div>`;
 }
 function closeMenu(){ const m = document.getElementById("menu"), b = document.getElementById("mbtn"); if (m) m.hidden = true; if (b) b.setAttribute("aria-expanded","false"); }
+function setHH(){ const h = document.querySelector("header"); if (h) document.documentElement.style.setProperty("--hh", h.offsetHeight + "px"); }
+window.addEventListener("resize", setHH);
 function bindMenu(){
+  setHH();
   const b = document.getElementById("mbtn"), m = document.getElementById("menu");
   if (!b || !m) return;
   b.onclick = () => { const opening = m.hidden; m.hidden = !opening; b.setAttribute("aria-expanded", String(opening)); };
