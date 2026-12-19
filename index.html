@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="format-detection" content="telephone=no, email=no">
 <title>JMAD Dispatch</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0f6b4f">
@@ -53,7 +54,9 @@ header .mute{display:block;font-size:.72rem;line-height:1.2;white-space:nowrap;o
 header .mbtn{width:36px;height:36px}
 .tabs{position:sticky;top:var(--hh,56px);z-index:15;margin:0 0 8px;padding:6px 0;background:color-mix(in srgb,var(--bg) 92%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .tabs button{padding:5px 8px;font-size:.85rem;border-radius:8px}
-footer{text-align:center;padding:18px 16px 26px;color:var(--mute);font-size:.85rem}footer b{color:var(--brand)}
+footer{text-align:center;padding:10px 12px 18px;color:var(--mute);font-size:.7rem;line-height:1.5}footer b{color:var(--brand)}
+.fcontact{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 14px;margin-top:2px}.fcontact span{display:inline-flex;align-items:center;gap:5px;pointer-events:none;user-select:none;-webkit-user-select:none}.fcontact svg{width:13px;height:13px;color:var(--brand)}
+.sumrow{position:sticky;top:var(--hh,56px);z-index:15;margin:0 0 8px;padding:6px 0;background:color-mix(in srgb,var(--bg) 92%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .card{background:var(--card);border:1px solid var(--yellow);border-radius:10px;padding:12px;margin-bottom:10px}
 label{display:block;font-size:.85rem;color:var(--mute);margin:8px 0 2px}
 input,select,textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
@@ -92,6 +95,7 @@ main{max-width:1400px}
 <main id="app"></main>
 <footer>
 <div>Developed by <b>JMAD Tech &amp; Consult</b></div>
+<div id="fcontact" class="fcontact"></div>
 </footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
@@ -122,13 +126,13 @@ const ICON_MAIL = SV('<rect width="20" height="16" x="2" y="4" rx="2"/><path d="
 const ICON_WA = SV('<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><g transform="translate(7 7) scale(.42)"><path stroke-width="3.6" d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></g>');
 const ICON_OUT = SV('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>');
 const ICON_DOTS = `<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>`;
-function menuHtml(showExit){
+function menuHtml(showExit, contacts=true){
   return `<button type="button" id="mbtn" class="mbtn" aria-label="Menu" aria-haspopup="true" aria-expanded="false" title="Menu">${ICON_DOTS}</button>
   <div id="menu" class="menu" hidden>
-    <div class="mlabel">Contact us</div>
+    ${contacts?`<div class="mlabel">Contact us</div>
     <a href="mailto:jtconsult26@gmail.com">${ICON_MAIL}<span>jtconsult26@gmail.com</span></a>
-    <a href="https://wa.me/233257270925" target="_blank" rel="noopener">${ICON_WA}<span>+233 25 727 0925</span></a>
-    ${showExit?`<div class="msep"></div><button type="button" id="out" class="mitem">${ICON_OUT}<span>Sign out</span></button>`:""}
+    <a href="https://wa.me/233257270925" target="_blank" rel="noopener">${ICON_WA}<span>+233 25 727 0925</span></a>`:""}
+    ${showExit?`${contacts?'<div class="msep"></div>':""}<button type="button" id="out" class="mitem">${ICON_OUT}<span>Sign out</span></button>`:""}
   </div>`;
 }
 function closeMenu(){ const m = document.getElementById("menu"), b = document.getElementById("mbtn"); if (m) m.hidden = true; if (b) b.setAttribute("aria-expanded","false"); }
@@ -150,7 +154,7 @@ function loginView(msg=""){
   <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password">
   <p class="err" id="msg">${esc(msg)}</p>
   <button class="p" id="go" style="width:100%">Sign in</button></div>`;
-  bindMenu();
+  bindMenu(); setFooterContacts();
   document.getElementById("go").onclick = async () => {
     const id = document.getElementById("id").value.trim(), password = document.getElementById("pw").value;
     const creds = id.includes("@") ? {email:id, password} : {phone:toPhone(id), password};
@@ -169,8 +173,9 @@ async function start(){
   me.role === "rider" ? riderView() : staffView();
 }
 
-const shell = (inner) => `<header><div><h1>${esc(me.companies.name)}</h1><span class="mute">${esc(me.full_name)} · ${me.role}</span></div>${menuHtml(true)}</header>${inner}`;
-function bindOut(){ bindMenu(); document.getElementById("out").onclick = async()=>{ await sb.auth.signOut(); me=null; loginView(); }; }
+const shell = (inner) => `<header><div><h1>${esc(me.companies.name)}</h1><span class="mute">${esc(me.full_name)} · ${me.role}</span></div>${menuHtml(true, me.role!=="rider")}</header>${inner}`;
+function setFooterContacts(){ const f = document.getElementById("fcontact"); if (f) f.innerHTML = (me && me.role === "rider") ? `<span>${ICON_MAIL}jtconsult26@gmail.com</span><span>${ICON_WA}+233 25 727 0925</span>` : ""; }
+function bindOut(){ bindMenu(); setFooterContacts(); document.getElementById("out").onclick = async()=>{ await sb.auth.signOut(); me=null; loginView(); }; }
 
 // ---------------- STAFF ----------------
 async function staffView(){
@@ -466,7 +471,7 @@ async function riderView(){
   const dl = (done||[]).filter(x=>x.status==="delivered");
   const total = dl.reduce((a,x)=>a+Number(x.price||0), 0), pct = Number(me.commission_percent||0);
   const box = (l,v) => `<div class="card" style="margin:0;padding:5px 10px;min-width:0"><div class="mute" style="font-size:.72rem">${l}</div><b style="font-size:.95rem;color:var(--brand)">${v}</b></div>`;
-  const sumCard = `<div class="row" style="margin-bottom:10px;gap:8px">${box("Total value delivered",fee(total))}${box("Earnings",fee(total*pct/100))}</div>`;
+  const sumCard = `<div class="row sumrow" style="gap:8px">${box("Total value delivered",fee(total))}${box("Earnings",fee(total*pct/100))}</div>`;
   body.innerHTML = sumCard + (orders.map(o=>{
     const next = {assigned:["picked_up","Picked up"], picked_up:["in_transit","On the way"], in_transit:["delivered","Delivered"]}[o.status];
     const open = ["assigned","picked_up","in_transit"].includes(o.status);
