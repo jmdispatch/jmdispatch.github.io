@@ -219,7 +219,7 @@ async function ordersTab(mode){
   if (F.to) { const e = new Date(F.to+"T00:00:00"); e.setDate(e.getDate()+1); q = q.lt("created_at", e.toISOString()); }
   const t = F.q.replace(/[,()%*]/g," ").trim();
   if (t) q = q.or(`customer_name.ilike.%${t}%,customer_phone.ilike.%${t}%,dropoff_address.ilike.%${t}%,pickup_address.ilike.%${t}%`);
-  const {data:orders, error} = await q.order("created_at",{ascending:false}).limit(100);
+  const {data:orders, error} = await q.order("updated_at",{ascending:false}).limit(100);
   const filtered = F.q || F.status || F.rider || F.from || F.to;
   const isOpenO = o => ["assigned","picked_up","in_transit"].includes(o.status);
   const routeMode = !!(F.rider && F.rider!=="none" && !F.q && !F.status && !F.from && !F.to);
