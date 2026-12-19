@@ -54,6 +54,11 @@ header .mute{display:block;font-size:.72rem;line-height:1.2;white-space:nowrap;o
 header .mbtn{width:36px;height:36px}
 .tabs{position:sticky;top:var(--hh,56px);z-index:15;margin:0 0 8px;padding:6px 0;background:color-mix(in srgb,var(--bg) 92%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .tabs button{padding:5px 8px;font-size:.85rem;border-radius:8px}
+header .nbtn{position:absolute;left:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;display:flex;align-items:center;justify-content:center;padding:0;background:transparent;border:0;color:#fff;cursor:pointer}
+.navmenu{left:8px;right:auto;min-width:200px}
+.menu .mitem.on{background:var(--bg);color:var(--brand)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin-bottom:10px}
+.stat{margin:0!important;padding:7px 10px!important}.stat .mute{font-size:.75rem}.stat b{font-size:1.1rem;color:var(--brand)}
 footer{text-align:center;padding:10px 12px 18px;color:var(--mute);font-size:.7rem;line-height:1.5}footer b{color:var(--brand)}
 .fcontact{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 14px;margin-top:2px}.fcontact span{display:inline-flex;align-items:center;gap:5px;pointer-events:none;user-select:none;-webkit-user-select:none}.fcontact svg{width:13px;height:13px;color:var(--brand)}
 .sumrow{position:sticky;top:var(--hh,56px);z-index:15;margin:0 0 8px;padding:6px 0;background:color-mix(in srgb,var(--bg) 92%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
@@ -109,7 +114,7 @@ const fee = v => { const n = Number(v); return "GHS " + (Number.isInteger(n) ? n
 const byRoute = (a,b) => (a.route_position ?? 1e9) - (b.route_position ?? 1e9) || new Date(a.created_at) - new Date(b.created_at);
 const fmt = d => new Date(d).toLocaleString("en-GB",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let me = null, tab = "orders", riders = [];
+let me = null, tab = "dashboard", riders = [];
 let sumDate = new Date().toLocaleDateString("en-CA");
 let flt = {q:"", status:"", rider:"", from:"", to:""};
 
@@ -125,6 +130,11 @@ const SV = (inner,fill) => `<svg width="20" height="20" viewBox="0 0 24 24" fill
 const ICON_MAIL = SV('<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>');
 const ICON_WA = SV('<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><g transform="translate(7 7) scale(.42)"><path stroke-width="3.6" d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></g>');
 const ICON_OUT = SV('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>');
+const ICON_BARS = SV('<line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/>');
+const ICON_GRID = SV('<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>');
+const ICON_ORDERS = SV('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>');
+const ICON_RIDERS = SV('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>');
+const ICON_CHART = SV('<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>');
 const ICON_DOTS = `<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>`;
 function menuHtml(showExit, contacts=true){
   return `<button type="button" id="mbtn" class="mbtn" aria-label="Menu" aria-haspopup="true" aria-expanded="false" title="Menu">${ICON_DOTS}</button>
@@ -135,6 +145,18 @@ function menuHtml(showExit, contacts=true){
     ${showExit?`${contacts?'<div class="msep"></div>':""}<button type="button" id="out" class="mitem">${ICON_OUT}<span>Sign out</span></button>`:""}
   </div>`;
 }
+function navHtml(){
+  const items = [["dashboard","Dashboard",ICON_GRID],["orders","Orders",ICON_ORDERS],["riders","Riders",ICON_RIDERS],["summary","Summary",ICON_CHART]];
+  return `<button type="button" id="nbtn" class="nbtn" aria-label="Navigation menu" aria-haspopup="true" aria-expanded="false" title="Menu">${ICON_BARS}</button>
+  <div id="nav" class="menu navmenu" hidden>${items.map(n=>`<button type="button" class="mitem${tab===n[0]?" on":""}" data-nav="${n[0]}">${n[2]}<span>${n[1]}</span></button>`).join("")}</div>`;
+}
+function closeNav(){ const m = document.getElementById("nav"), b = document.getElementById("nbtn"); if (m) m.hidden = true; if (b) b.setAttribute("aria-expanded","false"); }
+function bindNav(){
+  const b = document.getElementById("nbtn"), m = document.getElementById("nav");
+  if (!b || !m) return;
+  b.onclick = () => { closeMenu(); const opening = m.hidden; m.hidden = !opening; b.setAttribute("aria-expanded", String(opening)); };
+  m.querySelectorAll("[data-nav]").forEach(i => i.onclick = () => { tab = i.dataset.nav; closeNav(); staffView(); });
+}
 function closeMenu(){ const m = document.getElementById("menu"), b = document.getElementById("mbtn"); if (m) m.hidden = true; if (b) b.setAttribute("aria-expanded","false"); }
 function setHH(){ const h = document.querySelector("header"); if (h) document.documentElement.style.setProperty("--hh", h.offsetHeight + "px"); }
 window.addEventListener("resize", setHH);
@@ -142,10 +164,10 @@ function bindMenu(){
   setHH();
   const b = document.getElementById("mbtn"), m = document.getElementById("menu");
   if (!b || !m) return;
-  b.onclick = () => { const opening = m.hidden; m.hidden = !opening; b.setAttribute("aria-expanded", String(opening)); };
+  b.onclick = () => { closeNav(); const opening = m.hidden; m.hidden = !opening; b.setAttribute("aria-expanded", String(opening)); };
 }
-document.addEventListener("click", e => { if (!e.target.closest("#menu, #mbtn")) closeMenu(); });
-document.addEventListener("keydown", e => { if (e.key === "Escape") closeMenu(); });
+document.addEventListener("click", e => { if (!e.target.closest("#menu, #mbtn")) closeMenu(); if (!e.target.closest("#nav, #nbtn")) closeNav(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { closeMenu(); closeNav(); } });
 
 function loginView(msg=""){
   $app.innerHTML = `<header><div><h1>JMAD Dispatch</h1><span class="mute">Sign in to manage your deliveries</span></div>${menuHtml(false)}</header>
@@ -169,68 +191,76 @@ async function start(){
   if (!user) return loginView();
   const {data, error} = await sb.from("company_members").select("*, companies(name)").eq("user_id", user.id).eq("active", true).limit(1);
   if (error || !data || !data.length) { await sb.auth.signOut(); return loginView(error ? "Error: " + error.message : "This account isn't linked to a company. Ask your admin."); }
-  me = data[0];
+  me = data[0]; tab = "dashboard";
   me.role === "rider" ? riderView() : staffView();
 }
 
-const shell = (inner) => `<header><div><h1>${esc(me.companies.name)}</h1><span class="mute">${esc(me.full_name)} · ${me.role}</span></div>${menuHtml(true, me.role!=="rider")}</header>${inner}`;
+const shell = (inner) => `<header>${me.role!=="rider"?navHtml():""}<div><h1>${esc(me.companies.name)}</h1><span class="mute">${esc(me.full_name)} · ${me.role}</span></div>${menuHtml(true, me.role!=="rider")}</header>${inner}`;
 function setFooterContacts(){ const f = document.getElementById("fcontact"); if (f) f.innerHTML = (me && me.role === "rider") ? `<span>${ICON_MAIL}jtconsult26@gmail.com</span><span>${ICON_WA}+233 25 727 0925</span>` : ""; }
-function bindOut(){ bindMenu(); setFooterContacts(); document.getElementById("out").onclick = async()=>{ await sb.auth.signOut(); me=null; loginView(); }; }
+function bindOut(){ bindMenu(); setFooterContacts(); document.getElementById("out").onclick = async()=>{ await sb.auth.signOut(); me=null; tab="dashboard"; loginView(); }; }
 
 // ---------------- STAFF ----------------
 async function staffView(){
-  $app.innerHTML = shell(`<div class="tabs"><button data-t="orders">Orders</button><button data-t="riders">Riders</button><button data-t="summary">Summary</button></div><div id="body">Loading…</div>`);
-  bindOut();
-  document.querySelectorAll(".tabs button").forEach(b=>{
-    b.classList.toggle("on", b.dataset.t===tab);
-    b.onclick=()=>{tab=b.dataset.t; staffView();};
-  });
+  $app.innerHTML = shell(`<div id="body">Loading…</div>`);
+  bindOut(); bindNav();
   const {data} = await sb.from("company_members").select("user_id,full_name,phone,active,commission_percent").eq("company_id", me.company_id).eq("role","rider").order("full_name");
   riders = data || [];
-  tab==="orders" ? ordersTab() : tab==="riders" ? ridersTab() : summaryTab();
+  tab==="riders" ? ridersTab() : tab==="summary" ? summaryTab() : ordersTab(tab);
 }
 
-async function ordersTab(){
+async function ordersTab(mode){
+  const dash = (mode || tab) === "dashboard";
+  const F = dash ? flt : {q:"",status:"",rider:"",from:"",to:""};
   const riderOpts = `<option value="">Unassigned</option>` + riders.filter(r=>r.active).map(r=>`<option value="${r.user_id}">${esc(r.full_name)}</option>`).join("");
   let q = sb.from("orders").select("*").eq("company_id", me.company_id);
-  if (flt.status) q = q.eq("status", flt.status);
-  if (flt.rider === "none") q = q.is("rider_id", null); else if (flt.rider) q = q.eq("rider_id", flt.rider);
-  if (flt.from) q = q.gte("created_at", new Date(flt.from+"T00:00:00").toISOString());
-  if (flt.to) { const e = new Date(flt.to+"T00:00:00"); e.setDate(e.getDate()+1); q = q.lt("created_at", e.toISOString()); }
-  const t = flt.q.replace(/[,()%*]/g," ").trim();
+  if (F.status) q = q.eq("status", F.status);
+  if (F.rider === "none") q = q.is("rider_id", null); else if (F.rider) q = q.eq("rider_id", F.rider);
+  if (F.from) q = q.gte("created_at", new Date(F.from+"T00:00:00").toISOString());
+  if (F.to) { const e = new Date(F.to+"T00:00:00"); e.setDate(e.getDate()+1); q = q.lt("created_at", e.toISOString()); }
+  const t = F.q.replace(/[,()%*]/g," ").trim();
   if (t) q = q.or(`customer_name.ilike.%${t}%,customer_phone.ilike.%${t}%,dropoff_address.ilike.%${t}%,pickup_address.ilike.%${t}%`);
   const {data:orders, error} = await q.order("created_at",{ascending:false}).limit(100);
-  const filtered = flt.q || flt.status || flt.rider || flt.from || flt.to;
+  const filtered = F.q || F.status || F.rider || F.from || F.to;
   const isOpenO = o => ["assigned","picked_up","in_transit"].includes(o.status);
-  const routeMode = !!(flt.rider && flt.rider!=="none" && !flt.q && !flt.status && !flt.from && !flt.to);
+  const routeMode = !!(F.rider && F.rider!=="none" && !F.q && !F.status && !F.from && !F.to);
   if (routeMode && orders) orders.sort((a,b)=> isOpenO(b)-isOpenO(a) || (isOpenO(a) ? byRoute(a,b) : 0));
   const routeOpen = routeMode && orders ? orders.filter(isOpenO).length : 0;
   let stopN = 0;
   const hint = routeMode ? '<div class="mute" style="margin-top:6px">Route mode: hold the ⠿ Drag handle and slide a stop up or down.</div>'
-    : (flt.rider && flt.rider!=="none" ? '<div class="mute" style="margin-top:6px">Clear search, status and date filters to arrange this rider\'s route.</div>'
+    : (F.rider && F.rider!=="none" ? '<div class="mute" style="margin-top:6px">Clear search, status and date filters to arrange this rider\'s route.</div>'
     : '<div class="mute" style="margin-top:6px">Select a rider to arrange their route.</div>');
-  const filterRiderOpts = `<option value="">All riders</option><option value="none">Unassigned</option>` + riders.map(r=>`<option value="${r.user_id}" ${flt.rider===r.user_id?"selected":""}>${esc(r.full_name)}</option>`).join("");
-  const filterStatusOpts = `<option value="">All statuses</option>` + STATUSES.map(s=>`<option value="${s}" ${flt.status===s?"selected":""}>${label(s)}</option>`).join("");
+  const filterRiderOpts = `<option value="">All riders</option><option value="none">Unassigned</option>` + riders.map(r=>`<option value="${r.user_id}" ${F.rider===r.user_id?"selected":""}>${esc(r.full_name)}</option>`).join("");
+  const filterStatusOpts = `<option value="">All statuses</option>` + STATUSES.map(s=>`<option value="${s}" ${F.status===s?"selected":""}>${label(s)}</option>`).join("");
+  let statsHtml = "";
+  if (dash) {
+    const today = new Date(); today.setHours(0,0,0,0);
+    const {data:st} = await sb.from("orders").select("status").eq("company_id", me.company_id).or(`status.in.(pending,assigned,picked_up,in_transit),completed_at.gte.${today.toISOString()}`);
+    const c = {pending:0, active:0, delivered:0, failed:0};
+    (st||[]).forEach(o=>{ if (o.status==="pending") c.pending++; else if (isOpenO(o)) c.active++; else if (o.status==="delivered") c.delivered++; else if (o.status==="failed") c.failed++; });
+    const tile = (l,v) => `<div class="card stat"><div class="mute">${l}</div><b>${v}</b></div>`;
+    statsHtml = `<div class="stats">${tile("Pending",c.pending)}${tile("In progress",c.active)}${tile("Delivered today",c.delivered)}${tile("Failed today",c.failed)}${tile("Active riders",riders.filter(r=>r.active).length)}</div>`;
+  }
   document.getElementById("body").innerHTML = `
-  <details class="card"><summary aria-label="New order" title="New order"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></summary>
+  ${dash?"":`  <details class="card"><summary aria-label="New order" title="New order"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></summary>
     <div class="row"><div><label>Customer name</label><input id="cn"></div><div><label>Customer phone</label><input id="cp" inputmode="tel"></div></div>
     <label>Pickup address</label><input id="pa"><label>Drop-off address</label><input id="da">
     <div class="row"><div><label>Price (GH₵)</label><input id="pr" type="number" step="0.01" inputmode="decimal"></div><div><label>Rider</label><select id="rd">${riderOpts}</select></div></div>
     <label>Notes</label><textarea id="nt" rows="2"></textarea>
-    <p class="err" id="omsg"></p><button class="p" id="save">Save order</button></details>
-  <div class="card">
-    <label for="fq">Search</label><input id="fq" type="search" placeholder="Customer, phone or address" value="${esc(flt.q)}">
+    <p class="err" id="omsg"></p><button class="p" id="save">Save order</button></details>`}
+  ${dash?`${statsHtml}  <div class="card">
+    <label for="fq">Search</label><input id="fq" type="search" placeholder="Customer, phone or address" value="${esc(F.q)}">
     <div class="row"><div><label for="fs">Status</label><select id="fs">${filterStatusOpts}</select></div>
     <div><label for="fr">Rider</label><select id="fr">${filterRiderOpts}</select></div></div>
-    <div class="row"><div><label for="ff">Created from</label><input id="ff" type="date" value="${flt.from}"></div>
-    <div><label for="ft">Created to</label><input id="ft" type="date" value="${flt.to}"></div></div>
+    <div class="row"><div><label for="ff">Created from</label><input id="ff" type="date" value="${F.from}"></div>
+    <div><label for="ft">Created to</label><input id="ft" type="date" value="${F.to}"></div></div>
     <div class="row" style="margin-top:8px;align-items:center"><span class="mute">${(orders||[]).length} order${(orders||[]).length===1?"":"s"}${filtered?" match":""}${(orders||[]).length===100?" (showing latest 100)":""}</span>
-    ${filtered?'<button id="fclr">Clear filters</button>':""}<button id="fcsv">Export CSV</button></div>${hint}</div>
-  <div id="list"${routeMode?' class="route"':""}>${error?`<p class="err">${esc(error.message)}</p>`:""}${(orders||[]).map(orderCard).join("") || '<p class="mute">${filtered?"No orders match these filters.":"No orders yet. Add the first one above."}</p>'}</div>`;
+    ${filtered?'<button id="fclr">Clear filters</button>':""}<button id="fcsv">Export CSV</button></div>${hint}</div>`:""}
+  <div id="list"${routeMode?' class="route"':""}>${error?`<p class="err">${esc(error.message)}</p>`:""}${(orders||[]).map(orderCard).join("") || `<p class="mute">${filtered?"No orders match these filters.":"No orders yet. Tap + to add the first one."}</p>`}</div>`;
 
   const applyF = () => { flt = {q:document.getElementById("fq").value, status:document.getElementById("fs").value, rider:document.getElementById("fr").value, from:document.getElementById("ff").value, to:document.getElementById("ft").value}; ordersTab(); };
-  ["fq","fs","fr","ff","ft"].forEach(id=>document.getElementById(id).onchange=applyF);
-  document.getElementById("fcsv").onclick = () => {
+  ["fq","fs","fr","ff","ft"].forEach(id=>{ const el = document.getElementById(id); if (el) el.onchange = applyF; });
+  const csvB = document.getElementById("fcsv");
+  if (csvB) csvB.onclick = () => {
     const names = Object.fromEntries(riders.map(r=>[r.user_id, r.full_name]));
     const cell = v => '"' + String(v ?? "").replace(/"/g,'""') + '"';
     const head = ["Created","Customer","Phone","Pickup","Drop-off","Price","Rider","Status","Completed","Notes"];
@@ -241,7 +271,8 @@ async function ordersTab(){
   };
   const clr = document.getElementById("fclr");
   if (clr) clr.onclick = () => { flt = {q:"",status:"",rider:"",from:"",to:""}; ordersTab(); };
-  document.getElementById("save").onclick = async () => {
+  const saveB = document.getElementById("save");
+  if (saveB) saveB.onclick = async () => {
     const v = id => document.getElementById(id).value.trim();
     if (!v("da")) return document.getElementById("omsg").textContent = "Drop-off address is required.";
     const rider = v("rd") || null;
@@ -417,10 +448,9 @@ function ridersTab(){
     <label>Full name</label><input id="rn"><label>Phone number</label><input id="rp" inputmode="tel" placeholder="024…">
     <label>Temporary password (min 8 characters)</label><input id="rw">
     <p class="err" id="rmsg"></p><button class="p" id="addr">Create rider</button></details>
-  ${riders.map(r=>`<div class="card"><b>${esc(r.full_name)}</b> <span class="mute">${esc(r.phone||"")}</span>
-    ${r.active?"":'<span class="badge">inactive</span>'}
+  ${[...riders].sort((a,b)=>(b.active-a.active)||a.full_name.localeCompare(b.full_name)).map(r=>`<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><span><b>${esc(r.full_name)}</b> <span class="mute">${esc(r.phone||"")}</span> ${r.active?"":'<span class="badge">inactive</span>'}</span><button data-rdel="${r.user_id}" data-name="${esc(r.full_name)}" aria-label="Delete rider" title="Delete rider" style="flex:none;min-width:0;padding:4px 10px;color:var(--warn)">🗑</button></div>
     <div class="mute">Commission: ${Number(r.commission_percent||0)}% of delivered value</div>
-    <div class="row" style="margin-top:6px"><button data-toggle="${r.user_id}" data-active="${r.active}">${r.active?"Deactivate":"Reactivate"}</button><button data-reset="${r.user_id}" data-name="${esc(r.full_name)}">Reset password</button><button data-comm="${r.user_id}" data-pct="${Number(r.commission_percent||0)}">Set commission</button></div></div>`).join("") || '<p class="mute">No riders yet.</p>'}`;
+    <div class="row" style="margin-top:6px"><button data-toggle="${r.user_id}" data-active="${r.active}">${r.active?"Deactivate":"Reactivate"}</button><button data-reset="${r.user_id}" data-name="${esc(r.full_name)}">Reset password</button><button data-comm="${r.user_id}" data-pct="${Number(r.commission_percent||0)}">Set commission</button></div></div>`).join("") || '<p class="mute">No riders yet. Tap + to add one.</p>'}`;
   document.getElementById("addr").onclick = async () => {
     const v = id => document.getElementById(id).value.trim(), m = document.getElementById("rmsg");
     m.textContent = "Creating…";
@@ -447,6 +477,14 @@ function ridersTab(){
     if (!isFinite(n) || n<0 || n>100 || v.trim()==="") return alert("Enter a number from 0 to 100.");
     const {error} = await sb.from("company_members").update({commission_percent:n}).eq("user_id",b.dataset.comm).eq("company_id",me.company_id);
     if (error) return alert(error.message);
+    staffView();
+  });
+  document.querySelectorAll("[data-rdel]").forEach(b=>b.onclick=async()=>{
+    if (!confirm("Delete rider "+b.dataset.name+"?\n\nTheir login is removed. Past deliveries stay in your records but show as Unassigned, and any open deliveries go back to Pending. To keep their history, use Deactivate instead.")) return;
+    const {data,error} = await sb.functions.invoke("delete-rider",{body:{rider_id:b.dataset.rdel,company_id:me.company_id}});
+    let t = data?.error || (error && error.message);
+    if (error) { try { const j = await error.context?.json(); t = j?.error || t; } catch(_){} }
+    if (t) return alert("Could not delete: "+t);
     staffView();
   });
   document.querySelectorAll("[data-toggle]").forEach(b=>b.onclick=async()=>{
