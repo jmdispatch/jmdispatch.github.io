@@ -29,7 +29,6 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);co
 .stop.dragging{scale:1.03;box-shadow:0 14px 30px rgba(0,0,0,.30);z-index:5;cursor:grabbing}
 .stop.dragging .dh{color:var(--brand);cursor:grabbing}
 #list.route{grid-template-columns:1fr!important;max-width:760px}
-#out{display:flex;align-items:center;justify-content:center;flex:none;padding:9px;line-height:0}
 #ref{display:flex;align-items:center;justify-content:center;flex:none;padding:9px;line-height:0;color:var(--brand)}
 details.card:not([open]){width:fit-content;max-width:100%;padding:8px 10px}
 details.card>summary{list-style:none;display:flex;align-items:center;cursor:pointer;color:var(--brand)}
@@ -38,6 +37,15 @@ details.card>summary svg{transition:transform .2s ease}
 details.card[open]>summary svg{transform:rotate(45deg)}
 .fee b{color:var(--brand);font-size:1.05rem}
 .contact{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 20px;margin-top:10px}.contact a{display:inline-flex;align-items:center;gap:6px;color:var(--brand);text-decoration:none;font-weight:600}
+header{position:sticky;top:0;z-index:20;justify-content:center;text-align:center;padding:12px 56px}
+header .mbtn{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:42px;height:42px;display:flex;align-items:center;justify-content:center;padding:0;background:transparent;border:0;color:#fff;cursor:pointer}
+.menu{position:absolute;right:8px;top:calc(100% + 8px);min-width:250px;z-index:30;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.25);padding:6px;text-align:left}
+.menu[hidden]{display:none}
+.menu .mlabel{font-size:.75rem;color:var(--mute);padding:8px 12px 4px;text-transform:uppercase;letter-spacing:.04em}
+.menu .msep{height:1px;background:var(--line);margin:6px 4px}
+.menu a,.menu .mitem{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:0;border-radius:8px;background:none;color:var(--ink);text-decoration:none;font:inherit;font-weight:600;cursor:pointer;text-align:left}
+.menu a:hover,.menu .mitem:hover{background:var(--bg)}
+.menu svg{color:var(--brand);flex:none}
 footer{text-align:center;padding:18px 16px 26px;color:var(--mute);font-size:.85rem}footer b{color:var(--brand)}
 .card{background:var(--card);border:1px solid var(--yellow);border-radius:10px;padding:12px;margin-bottom:10px}
 label{display:block;font-size:.85rem;color:var(--mute);margin:8px 0 2px}
@@ -77,7 +85,6 @@ main{max-width:1400px}
 <main id="app"></main>
 <footer>
 <div>Developed by <b>JMAD Tech &amp; Consult</b></div>
-<div class="contact"><a href="mailto:jtconsult26@gmail.com" aria-label="Email JMAD Tech &amp; Consult"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg><span>jtconsult26@gmail.com</span></a><a href="https://wa.me/233257270925" target="_blank" rel="noopener" aria-label="WhatsApp JMAD Tech &amp; Consult"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><g transform="translate(7 7) scale(.42)"><path stroke-width="3.6" d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></g></svg><span>+233 25 727 0925</span></a></div>
 </footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
@@ -103,13 +110,37 @@ function toPhone(v){
   return "+233"+d;
 }
 
+const SV = (inner,fill) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="${fill||"none"}" stroke="${fill?"none":"currentColor"}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+const ICON_MAIL = SV('<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>');
+const ICON_WA = SV('<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><g transform="translate(7 7) scale(.42)"><path stroke-width="3.6" d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></g>');
+const ICON_OUT = SV('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>');
+const ICON_DOTS = `<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>`;
+function menuHtml(showExit){
+  return `<button type="button" id="mbtn" class="mbtn" aria-label="Menu" aria-haspopup="true" aria-expanded="false" title="Menu">${ICON_DOTS}</button>
+  <div id="menu" class="menu" hidden>
+    <div class="mlabel">Contact us</div>
+    <a href="mailto:jtconsult26@gmail.com">${ICON_MAIL}<span>jtconsult26@gmail.com</span></a>
+    <a href="https://wa.me/233257270925" target="_blank" rel="noopener">${ICON_WA}<span>+233 25 727 0925</span></a>
+    ${showExit?`<div class="msep"></div><button type="button" id="out" class="mitem">${ICON_OUT}<span>Sign out</span></button>`:""}
+  </div>`;
+}
+function closeMenu(){ const m = document.getElementById("menu"), b = document.getElementById("mbtn"); if (m) m.hidden = true; if (b) b.setAttribute("aria-expanded","false"); }
+function bindMenu(){
+  const b = document.getElementById("mbtn"), m = document.getElementById("menu");
+  if (!b || !m) return;
+  b.onclick = () => { const opening = m.hidden; m.hidden = !opening; b.setAttribute("aria-expanded", String(opening)); };
+}
+document.addEventListener("click", e => { if (!e.target.closest("#menu, #mbtn")) closeMenu(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeMenu(); });
+
 function loginView(msg=""){
-  $app.innerHTML = `<header><div><h1>JMAD Dispatch</h1><span class="mute">Sign in to manage your deliveries</span></div></header>
+  $app.innerHTML = `<header><div><h1>JMAD Dispatch</h1><span class="mute">Sign in to manage your deliveries</span></div>${menuHtml(false)}</header>
   <div class="card"><label for="id">Email or phone number</label>
   <input id="id" autocomplete="username" placeholder="024… or name@email.com">
   <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password">
   <p class="err" id="msg">${esc(msg)}</p>
   <button class="p" id="go" style="width:100%">Sign in</button></div>`;
+  bindMenu();
   document.getElementById("go").onclick = async () => {
     const id = document.getElementById("id").value.trim(), password = document.getElementById("pw").value;
     const creds = id.includes("@") ? {email:id, password} : {phone:toPhone(id), password};
@@ -128,9 +159,8 @@ async function start(){
   me.role === "rider" ? riderView() : staffView();
 }
 
-const shell = (inner) => `<header><div><h1>${esc(me.companies.name)}</h1><span class="mute">${esc(me.full_name)} · ${me.role}</span></div>
-  <button id="out" aria-label="Sign out" title="Sign out"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></button></header>${inner}`;
-function bindOut(){ document.getElementById("out").onclick = async()=>{ await sb.auth.signOut(); me=null; loginView(); }; }
+const shell = (inner) => `<header><div><h1>${esc(me.companies.name)}</h1><span class="mute">${esc(me.full_name)} · ${me.role}</span></div>${menuHtml(true)}</header>${inner}`;
+function bindOut(){ bindMenu(); document.getElementById("out").onclick = async()=>{ await sb.auth.signOut(); me=null; loginView(); }; }
 
 // ---------------- STAFF ----------------
 async function staffView(){
@@ -412,9 +442,8 @@ function ridersTab(){
 
 // ---------------- RIDER ----------------
 async function riderView(){
-  $app.innerHTML = shell(`<div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button id="ref" aria-label="Refresh" title="Refresh"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button></div><div id="body">Loading…</div>`);
+  $app.innerHTML = shell(`<div id="body">Loading…</div>`);
   bindOut();
-  document.getElementById("ref").onclick = riderView;
   const startOfDay = new Date(); startOfDay.setHours(0,0,0,0);
   const {data:orders,error} = await sb.from("orders").select("*").eq("rider_id", me.user_id).or(`status.in.(assigned,picked_up,in_transit),completed_at.gte.${startOfDay.toISOString()}`).order("created_at",{ascending:false}).limit(50);
   const body = document.getElementById("body");
@@ -426,8 +455,8 @@ async function riderView(){
   const {data:done} = await sb.from("orders").select("status,price").eq("rider_id", me.user_id).in("status",["delivered","failed"]).gte("completed_at", startOfDay.toISOString());
   const dl = (done||[]).filter(x=>x.status==="delivered");
   const total = dl.reduce((a,x)=>a+Number(x.price||0), 0), pct = Number(me.commission_percent||0);
-  const box = (l,v) => `<div class="card" style="margin:0"><div class="mute">${l}</div><b style="font-size:1.35rem;color:var(--brand)">${v}</b></div>`;
-  const sumCard = `<div class="row" style="margin-bottom:10px">${box("Total value delivered",fee(total))}${box("Earnings",fee(total*pct/100))}</div>`;
+  const box = (l,v) => `<div class="card" style="margin:0;padding:5px 10px;min-width:0"><div class="mute" style="font-size:.72rem">${l}</div><b style="font-size:.95rem;color:var(--brand)">${v}</b></div>`;
+  const sumCard = `<div class="row" style="margin-bottom:10px;gap:8px">${box("Total value delivered",fee(total))}${box("Earnings",fee(total*pct/100))}</div>`;
   body.innerHTML = sumCard + (orders.map(o=>{
     const next = {assigned:["picked_up","Picked up"], picked_up:["in_transit","On the way"], in_transit:["delivered","Delivered"]}[o.status];
     const open = ["assigned","picked_up","in_transit"].includes(o.status);
@@ -477,6 +506,7 @@ async function riderView(){
 }
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+document.addEventListener("visibilitychange", () => { if (!document.hidden && me && me.role === "rider" && !document.querySelector(".dragging")) riderView(); });
 sb.auth.onAuthStateChange((ev)=>{ if (ev==="SIGNED_OUT") loginView(); });
 start();
 </script>
