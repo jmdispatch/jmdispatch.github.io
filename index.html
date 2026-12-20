@@ -116,7 +116,8 @@ const fmt = d => new Date(d).toLocaleString("en-GB",{day:"numeric",month:"short"
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let me = null, tab = "dashboard", riders = [];
 let sumDate = new Date().toLocaleDateString("en-CA");
-let flt = {q:"", status:"", rider:"", from:"", to:""};
+const FLT0 = () => ({q:"", status:"", rider:"none", from:"", to:""});
+let flt = FLT0();
 
 function toPhone(v){
   const d = v.replace(/[\s\-()]/g,"");
@@ -191,13 +192,13 @@ async function start(){
   if (!user) return loginView();
   const {data, error} = await sb.from("company_members").select("*, companies(name)").eq("user_id", user.id).eq("active", true).limit(1);
   if (error || !data || !data.length) { await sb.auth.signOut(); return loginView(error ? "Error: " + error.message : "This account isn't linked to a company. Ask your admin."); }
-  me = data[0]; tab = "dashboard";
+  me = data[0]; tab = "dashboard"; flt = FLT0();
   me.role === "rider" ? riderView() : staffView();
 }
 
 const shell = (inner) => `<header>${me.role!=="rider"?navHtml():""}<div><h1>${esc(me.companies.name)}</h1><span class="mute">${esc(me.full_name)} · ${me.role}</span></div>${menuHtml(true, me.role!=="rider")}</header>${inner}`;
 function setFooterContacts(){ const f = document.getElementById("fcontact"); if (f) f.innerHTML = (me && me.role === "rider") ? `<span>${ICON_MAIL}jtconsult26@gmail.com</span><span>${ICON_WA}+233 25 727 0925</span>` : ""; }
-function bindOut(){ bindMenu(); setFooterContacts(); document.getElementById("out").onclick = async()=>{ await sb.auth.signOut(); me=null; tab="dashboard"; loginView(); }; }
+function bindOut(){ bindMenu(); setFooterContacts(); document.getElementById("out").onclick = async()=>{ await sb.auth.signOut(); me=null; tab="dashboard"; flt=FLT0(); loginView(); }; }
 
 // ---------------- STAFF ----------------
 async function staffView(){
@@ -220,7 +221,7 @@ async function ordersTab(mode){
   const t = F.q.replace(/[,()%*]/g," ").trim();
   if (t) q = q.or(`customer_name.ilike.%${t}%,customer_phone.ilike.%${t}%,dropoff_address.ilike.%${t}%,pickup_address.ilike.%${t}%`);
   const {data:orders, error} = await q.order("updated_at",{ascending:false}).limit(100);
-  const filtered = F.q || F.status || F.rider || F.from || F.to;
+  const filtered = F.q || F.status || (F.rider && F.rider !== "none") || F.from || F.to;
   const isOpenO = o => ["assigned","picked_up","in_transit"].includes(o.status);
   const routeMode = !!(F.rider && F.rider!=="none" && !F.q && !F.status && !F.from && !F.to);
   if (routeMode && orders) orders.sort((a,b)=> isOpenO(b)-isOpenO(a) || (isOpenO(a) ? byRoute(a,b) : 0));
@@ -229,7 +230,7 @@ async function ordersTab(mode){
   const hint = routeMode ? '<div class="mute" style="margin-top:6px">Route mode: hold the ⠿ Drag handle and slide a stop up or down.</div>'
     : (F.rider && F.rider!=="none" ? '<div class="mute" style="margin-top:6px">Clear search, status and date filters to arrange this rider\'s route.</div>'
     : '<div class="mute" style="margin-top:6px">Select a rider to arrange their route.</div>');
-  const filterRiderOpts = `<option value="">All riders</option><option value="none">Unassigned</option>` + riders.map(r=>`<option value="${r.user_id}" ${F.rider===r.user_id?"selected":""}>${esc(r.full_name)}</option>`).join("");
+  const filterRiderOpts = `<option value="">All riders</option><option value="none" ${F.rider==="none"?"selected":""}>Unassigned</option>` + riders.map(r=>`<option value="${r.user_id}" ${F.rider===r.user_id?"selected":""}>${esc(r.full_name)}</option>`).join("");
   const filterStatusOpts = `<option value="">All statuses</option>` + STATUSES.map(s=>`<option value="${s}" ${F.status===s?"selected":""}>${label(s)}</option>`).join("");
   let statsHtml = "";
   if (dash) {
@@ -255,7 +256,7 @@ async function ordersTab(mode){
     <div><label for="ft">Created to</label><input id="ft" type="date" value="${F.to}"></div></div>
     <div class="row" style="margin-top:8px;align-items:center"><span class="mute">${(orders||[]).length} order${(orders||[]).length===1?"":"s"}${filtered?" match":""}${(orders||[]).length===100?" (showing latest 100)":""}</span>
     ${filtered?'<button id="fclr">Clear filters</button>':""}<button id="fcsv">Export CSV</button></div>${hint}</div>`:""}
-  <div id="list"${routeMode?' class="route"':""}>${error?`<p class="err">${esc(error.message)}</p>`:""}${(orders||[]).map(orderCard).join("") || `<p class="mute">${filtered?"No orders match these filters.":"No orders yet. Tap + to add the first one."}</p>`}</div>`;
+  <div id="list"${routeMode?' class="route"':""}>${error?`<p class="err">${esc(error.message)}</p>`:""}${(orders||[]).map(orderCard).join("") || `<p class="mute">${filtered?"No orders match these filters.":(F.rider==="none"&&dash?"No unassigned orders. Pick a rider, or All riders, to see more.":"No orders yet. Tap + to add the first one.")}</p>`}</div>`;
 
   const applyF = () => { flt = {q:document.getElementById("fq").value, status:document.getElementById("fs").value, rider:document.getElementById("fr").value, from:document.getElementById("ff").value, to:document.getElementById("ft").value}; ordersTab(); };
   ["fq","fs","fr","ff","ft"].forEach(id=>{ const el = document.getElementById(id); if (el) el.onchange = applyF; });
@@ -270,7 +271,7 @@ async function ordersTab(mode){
     a.download = "orders-"+new Date().toLocaleDateString("en-CA")+".csv"; a.click();
   };
   const clr = document.getElementById("fclr");
-  if (clr) clr.onclick = () => { flt = {q:"",status:"",rider:"",from:"",to:""}; ordersTab(); };
+  if (clr) clr.onclick = () => { flt = FLT0(); ordersTab(); };
   const saveB = document.getElementById("save");
   if (saveB) saveB.onclick = async () => {
     const v = id => document.getElementById(id).value.trim();
@@ -402,36 +403,71 @@ function enableDrag(root, onDrop){
   });
 }
 
+let sumPeriod = "day", sumRider = "";
 async function summaryTab(){
   const body = document.getElementById("body");
-  const start = new Date(sumDate+"T00:00:00"), end = new Date(start); end.setDate(end.getDate()+1);
-  const {data, error} = await sb.from("orders").select("rider_id,status,price,completed_at").eq("company_id", me.company_id)
-    .in("status",["delivered","failed"]).gte("completed_at", start.toISOString()).lt("completed_at", end.toISOString());
+  const [Y,M,D] = sumDate.split("-").map(Number);
+  let start, end, label, dateInput;
+  if (sumPeriod === "month") {
+    start = new Date(Y,M-1,1); end = new Date(Y,M,1);
+    label = start.toLocaleDateString("en-GB",{month:"long",year:"numeric"});
+    dateInput = `<input id="sd" type="month" value="${sumDate.slice(0,7)}">`;
+  } else if (sumPeriod === "year") {
+    start = new Date(Y,0,1); end = new Date(Y+1,0,1); label = String(Y);
+    dateInput = `<input id="sd" type="number" min="2020" max="2100" step="1" inputmode="numeric" value="${Y}">`;
+  } else {
+    start = new Date(Y,M-1,D); end = new Date(Y,M-1,D+1);
+    label = start.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+    dateInput = `<input id="sd" type="date" value="${sumDate}">`;
+  }
+  let data = [], from = 0, error = null;
+  for (;;) {
+    let q = sb.from("orders").select("rider_id,status,price").eq("company_id", me.company_id).in("status",["delivered","failed"])
+      .gte("completed_at", start.toISOString()).lt("completed_at", end.toISOString());
+    if (sumRider) q = q.eq("rider_id", sumRider);
+    const r = await q.order("completed_at").order("id").range(from, from+999);
+    if (r.error) { error = r.error; break; }
+    data = data.concat(r.data || []);
+    if (!r.data || r.data.length < 1000) break;
+    from += 1000;
+  }
   if (error) { body.innerHTML = `<p class="err">${esc(error.message)}</p>`; return; }
   const names = Object.fromEntries(riders.map(r=>[r.user_id, r.full_name]));
+  const pct = Object.fromEntries(riders.map(r=>[r.user_id, Number(r.commission_percent||0)]));
   const by = {};
   let td=0, tf=0, tv=0, te=0;
-  const pct = Object.fromEntries(riders.map(r=>[r.user_id, Number(r.commission_percent||0)]));
-  (data||[]).forEach(o=>{
+  data.forEach(o=>{
     const k = o.rider_id || "none";
     by[k] = by[k] || {n: names[k] || "Unassigned", d:0, f:0, v:0, e:0};
-    if (o.status==="delivered") { const pr = Number(o.price||0), ea = pr*(pct[k]||0)/100; by[k].d++; by[k].v += pr; by[k].e += ea; td++; tv += pr; te += ea; }
+    if (o.status === "delivered") { const pr = Number(o.price||0), ea = pr*(pct[k]||0)/100; by[k].d++; by[k].v += pr; by[k].e += ea; td++; tv += pr; te += ea; }
     else { by[k].f++; tf++; }
   });
   const rows = Object.values(by).sort((a,b)=>b.d-a.d);
   const money = n => "GH₵ " + n.toFixed(2);
-  const pretty = start.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
-  const text = `${me.companies.name} – ${pretty}\nDelivered: ${td}\nFailed: ${tf}\nValue delivered: ${money(tv)}\nRider earnings: ${money(te)}\n\n` +
-    rows.map(r=>`${r.n}: ${r.d} delivered, ${r.f} failed, ${money(r.v)}, earns ${money(r.e)}`).join("\n");
-  body.innerHTML = `<div class="card"><label for="sd">Day</label><input id="sd" type="date" value="${sumDate}"></div>
-  <div class="card"><b>${esc(pretty)}</b>
+  const scope = sumRider ? (names[sumRider] || "Rider") : "All riders";
+  const text = `${me.companies.name} – ${label} (${scope})\nDelivered: ${td}\nFailed: ${tf}\nValue delivered: ${money(tv)}\nRider earnings: ${money(te)}` +
+    (sumRider ? "" : "\n\n" + rows.map(r=>`${r.n}: ${r.d} delivered, ${r.f} failed, ${money(r.v)}, earns ${money(r.e)}`).join("\n"));
+  const per = {day:"Daily",month:"Monthly",year:"Yearly"};
+  body.innerHTML = `<div class="card">
+    <div class="row"><div><label for="sp">Period</label><select id="sp">${Object.entries(per).map(([k,v])=>`<option value="${k}" ${sumPeriod===k?"selected":""}>${v}</option>`).join("")}</select></div>
+    <div><label for="sr">Rider</label><select id="sr"><option value="">All riders</option>${riders.map(r=>`<option value="${r.user_id}" ${sumRider===r.user_id?"selected":""}>${esc(r.full_name)}</option>`).join("")}</select></div></div>
+    <label for="sd">${sumPeriod==="month"?"Month":sumPeriod==="year"?"Year":"Day"}</label>${dateInput}</div>
+  <div class="card"><b>${esc(label)}</b> <span class="mute">· ${esc(scope)}</span>
     <div class="row" style="margin-top:8px"><div><div class="mute">Delivered</div><b style="font-size:1.4rem">${td}</b></div>
     <div><div class="mute">Failed</div><b style="font-size:1.4rem">${tf}</b></div>
     <div><div class="mute">Value delivered</div><b style="font-size:1.4rem">${money(tv)}</b></div>
     <div><div class="mute">Rider earnings</div><b style="font-size:1.4rem">${money(te)}</b></div></div></div>
-  ${rows.map(r=>`<div class="card"><b>${esc(r.n)}</b><div class="mute">${r.d} delivered · ${r.f} failed · ${money(r.v)} · earns ${money(r.e)}</div></div>`).join("") || '<p class="mute">No completed deliveries on this day.</p>'}
-  ${rows.length?'<button class="p" id="cp" style="width:100%">Copy summary</button>':""}`;
-  document.getElementById("sd").onchange = e => { sumDate = e.target.value || sumDate; summaryTab(); };
+  ${sumRider ? "" : rows.map(r=>`<div class="card"><b>${esc(r.n)}</b><div class="mute">${r.d} delivered · ${r.f} failed · ${money(r.v)} · earns ${money(r.e)}</div></div>`).join("")}
+  ${(td+tf) ? '<button class="p" id="cp" style="width:100%">Copy summary</button>' : '<p class="mute">No completed deliveries for this period.</p>'}`;
+  document.getElementById("sp").onchange = e => { sumPeriod = e.target.value; summaryTab(); };
+  document.getElementById("sr").onchange = e => { sumRider = e.target.value; summaryTab(); };
+  document.getElementById("sd").onchange = e => {
+    const v = e.target.value;
+    if (sumPeriod === "month") { if (/^\d{4}-\d{2}$/.test(v)) sumDate = v + "-01"; }
+    else if (sumPeriod === "year") { if (/^\d{4}$/.test(v)) sumDate = v + "-01-01"; }
+    else if (v) sumDate = v;
+    summaryTab();
+  };
   const cp = document.getElementById("cp");
   if (cp) cp.onclick = async () => { try { await navigator.clipboard.writeText(text); cp.textContent = "Copied"; } catch(_) { prompt("Copy this summary:", text); } };
 }
