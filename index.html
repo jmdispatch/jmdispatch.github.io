@@ -255,7 +255,7 @@ async function ordersTab(mode){
     <div class="row"><div><label for="ff">Created from</label><input id="ff" type="date" value="${F.from}"></div>
     <div><label for="ft">Created to</label><input id="ft" type="date" value="${F.to}"></div></div>
     <div class="row" style="margin-top:8px;align-items:center"><span class="mute">${(orders||[]).length} order${(orders||[]).length===1?"":"s"}${filtered?" match":""}${(orders||[]).length===100?" (showing latest 100)":""}</span>
-    ${filtered?'<button id="fclr">Clear filters</button>':""}<button id="fcsv">Export CSV</button></div>${hint}</div>`:""}
+    <button id="fclr">Clear filters</button><button id="fcsv">Export CSV</button></div>${hint}</div>`:""}
   <div id="list"${routeMode?' class="route"':""}>${error?`<p class="err">${esc(error.message)}</p>`:""}${(orders||[]).map(orderCard).join("") || `<p class="mute">${filtered?"No orders match these filters.":(F.rider==="none"&&dash?"No unassigned orders. Pick a rider, or All riders, to see more.":"No orders yet. Tap + to add the first one.")}</p>`}</div>`;
 
   const applyF = () => { flt = {q:document.getElementById("fq").value, status:document.getElementById("fs").value, rider:document.getElementById("fr").value, from:document.getElementById("ff").value, to:document.getElementById("ft").value}; ordersTab(); };
@@ -411,14 +411,14 @@ async function summaryTab(){
   if (sumPeriod === "month") {
     start = new Date(Y,M-1,1); end = new Date(Y,M,1);
     label = start.toLocaleDateString("en-GB",{month:"long",year:"numeric"});
-    dateInput = `<input id="sd" type="month" value="${sumDate.slice(0,7)}">`;
+    dateInput = `<input id="sd" type="month" value="${sumDate.slice(0,7)}" style="width:auto">`;
   } else if (sumPeriod === "year") {
     start = new Date(Y,0,1); end = new Date(Y+1,0,1); label = String(Y);
-    dateInput = `<input id="sd" type="number" min="2020" max="2100" step="1" inputmode="numeric" value="${Y}">`;
+    dateInput = `<input id="sd" type="number" min="2020" max="2100" step="1" inputmode="numeric" value="${Y}" style="width:6.5em">`;
   } else {
     start = new Date(Y,M-1,D); end = new Date(Y,M-1,D+1);
     label = start.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
-    dateInput = `<input id="sd" type="date" value="${sumDate}">`;
+    dateInput = `<input id="sd" type="date" value="${sumDate}" style="width:auto">`;
   }
   let data = [], from = 0, error = null;
   for (;;) {
@@ -451,7 +451,7 @@ async function summaryTab(){
   body.innerHTML = `<div class="card">
     <div class="row"><div><label for="sp">Period</label><select id="sp">${Object.entries(per).map(([k,v])=>`<option value="${k}" ${sumPeriod===k?"selected":""}>${v}</option>`).join("")}</select></div>
     <div><label for="sr">Rider</label><select id="sr"><option value="">All riders</option>${riders.map(r=>`<option value="${r.user_id}" ${sumRider===r.user_id?"selected":""}>${esc(r.full_name)}</option>`).join("")}</select></div></div>
-    <label for="sd">${sumPeriod==="month"?"Month":sumPeriod==="year"?"Year":"Day"}</label>${dateInput}</div>
+    <div style="display:flex;gap:8px;align-items:flex-end;margin-top:8px"><button type="button" id="sclr" style="flex:none">Clear filter</button><div><label for="sd" style="margin-top:0">${sumPeriod==="month"?"Month":sumPeriod==="year"?"Year":"Day"}</label>${dateInput}</div></div></div>
   <div class="card"><b>${esc(label)}</b> <span class="mute">· ${esc(scope)}</span>
     <div class="row" style="margin-top:8px"><div><div class="mute">Delivered</div><b style="font-size:1.4rem">${td}</b></div>
     <div><div class="mute">Failed</div><b style="font-size:1.4rem">${tf}</b></div>
@@ -459,6 +459,7 @@ async function summaryTab(){
     <div><div class="mute">Rider earnings</div><b style="font-size:1.4rem">${money(te)}</b></div></div></div>
   ${sumRider ? "" : rows.map(r=>`<div class="card"><b>${esc(r.n)}</b><div class="mute">${r.d} delivered · ${r.f} failed · ${money(r.v)} · earns ${money(r.e)}</div></div>`).join("")}
   ${(td+tf) ? '<button class="p" id="cp" style="width:100%">Copy summary</button>' : '<p class="mute">No completed deliveries for this period.</p>'}`;
+  document.getElementById("sclr").onclick = () => { sumPeriod = "day"; sumRider = ""; sumDate = new Date().toLocaleDateString("en-CA"); summaryTab(); };
   document.getElementById("sp").onchange = e => { sumPeriod = e.target.value; summaryTab(); };
   document.getElementById("sr").onchange = e => { sumRider = e.target.value; summaryTab(); };
   document.getElementById("sd").onchange = e => {
