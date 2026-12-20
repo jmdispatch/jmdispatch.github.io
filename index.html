@@ -94,6 +94,27 @@ main{max-width:1180px;padding:24px}
 main{max-width:1400px}
 #list{grid-template-columns:repeat(3,1fr)}
 }
+input,select{min-height:42px}input[type=date],input[type=month]{min-width:0;max-width:100%}
+#body>.card.wide{max-width:none}
+.stats{grid-template-columns:repeat(3,1fr)!important}
+.fgrid,.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}.fgrid>div,.sgrid>div{min-width:0}
+.fgrid .fsearch,.sgrid .sdate{grid-column:1/-1}
+.sdate{display:flex;gap:8px;align-items:flex-end}.sdate>div{min-width:0}.sdate button{flex:none;min-height:42px}
+.factions{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:10px}
+.fbtns{display:flex;gap:8px}.fbtns button{padding:7px 12px}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
+.tile{background:var(--card);border:1px solid var(--yellow);border-radius:10px;padding:8px 10px;min-width:0}
+.tile .mute{font-size:.75rem}.tile b{font-size:1.15rem;color:var(--brand)}
+.cgrid{display:grid;grid-template-columns:1fr;gap:10px}.cgrid>.card{margin:0}.cgrid>p{grid-column:1/-1;margin:0}
+.btnrow{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.btnrow button{padding:6px 4px;font-size:.8rem;min-width:0;min-height:38px}
+@media (min-width:900px){
+.stats{grid-template-columns:repeat(6,1fr)!important}
+.fgrid{grid-template-columns:2fr 1fr 1fr 1fr 1fr}.fgrid .fsearch{grid-column:auto}
+.sgrid{grid-template-columns:1fr 1fr auto;align-items:end}.sgrid .sdate{grid-column:auto}
+.tiles{grid-template-columns:repeat(4,1fr)}
+.cgrid{grid-template-columns:repeat(2,1fr)}
+}
+@media (min-width:1300px){.cgrid{grid-template-columns:repeat(3,1fr)}}
 </style>
 </head>
 <body>
@@ -235,11 +256,11 @@ async function ordersTab(mode){
   let statsHtml = "";
   if (dash) {
     const today = new Date(); today.setHours(0,0,0,0);
-    const {data:st} = await sb.from("orders").select("status").eq("company_id", me.company_id).or(`status.in.(pending,assigned,picked_up,in_transit),completed_at.gte.${today.toISOString()}`);
-    const c = {pending:0, active:0, delivered:0, failed:0};
-    (st||[]).forEach(o=>{ if (o.status==="pending") c.pending++; else if (isOpenO(o)) c.active++; else if (o.status==="delivered") c.delivered++; else if (o.status==="failed") c.failed++; });
+    const {data:st} = await sb.from("orders").select("status,created_at").eq("company_id", me.company_id).or(`status.in.(pending,assigned,picked_up,in_transit),completed_at.gte.${today.toISOString()},created_at.gte.${today.toISOString()}`);
+    const c = {created:0, pending:0, active:0, delivered:0, failed:0};
+    (st||[]).forEach(o=>{ if (new Date(o.created_at) >= today) c.created++; if (o.status==="pending") c.pending++; else if (isOpenO(o)) c.active++; else if (o.status==="delivered") c.delivered++; else if (o.status==="failed") c.failed++; });
     const tile = (l,v) => `<div class="card stat"><div class="mute">${l}</div><b>${v}</b></div>`;
-    statsHtml = `<div class="stats">${tile("Pending",c.pending)}${tile("In progress",c.active)}${tile("Delivered today",c.delivered)}${tile("Failed today",c.failed)}${tile("Active riders",riders.filter(r=>r.active).length)}</div>`;
+    statsHtml = `<div class="stats">${tile("New today",c.created)}${tile("Pending",c.pending)}${tile("In progress",c.active)}${tile("Delivered today",c.delivered)}${tile("Failed today",c.failed)}${tile("Active riders",riders.filter(r=>r.active).length)}</div>`;
   }
   document.getElementById("body").innerHTML = `
   ${dash?"":`  <details class="card"><summary aria-label="New order" title="New order"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></summary>
@@ -248,14 +269,16 @@ async function ordersTab(mode){
     <div class="row"><div><label>Price (GH₵)</label><input id="pr" type="number" step="0.01" inputmode="decimal"></div><div><label>Rider</label><select id="rd">${riderOpts}</select></div></div>
     <label>Notes</label><textarea id="nt" rows="2"></textarea>
     <p class="err" id="omsg"></p><button class="p" id="save">Save order</button></details>`}
-  ${dash?`${statsHtml}  <div class="card">
-    <label for="fq">Search</label><input id="fq" type="search" placeholder="Customer, phone or address" value="${esc(F.q)}">
-    <div class="row"><div><label for="fs">Status</label><select id="fs">${filterStatusOpts}</select></div>
-    <div><label for="fr">Rider</label><select id="fr">${filterRiderOpts}</select></div></div>
-    <div class="row"><div><label for="ff">Created from</label><input id="ff" type="date" value="${F.from}"></div>
-    <div><label for="ft">Created to</label><input id="ft" type="date" value="${F.to}"></div></div>
-    <div class="row" style="margin-top:8px;align-items:center"><span class="mute">${(orders||[]).length} order${(orders||[]).length===1?"":"s"}${filtered?" match":""}${(orders||[]).length===100?" (showing latest 100)":""}</span>
-    <button id="fclr">Clear filters</button><button id="fcsv">Export CSV</button></div>${hint}</div>`:""}
+  ${dash?`${statsHtml}  <div class="card wide">
+    <div class="fgrid">
+      <div class="fsearch"><label for="fq">Search</label><input id="fq" type="search" placeholder="Customer, phone or address" value="${esc(F.q)}"></div>
+      <div><label for="fs">Status</label><select id="fs">${filterStatusOpts}</select></div>
+      <div><label for="fr">Rider</label><select id="fr">${filterRiderOpts}</select></div>
+      <div><label for="ff">Created from</label><input id="ff" type="date" value="${F.from}"></div>
+      <div><label for="ft">Created to</label><input id="ft" type="date" value="${F.to}"></div>
+    </div>
+    <div class="factions"><span class="mute">${(orders||[]).length} order${(orders||[]).length===1?"":"s"}${filtered?" match":""}${(orders||[]).length===100?" (showing latest 100)":""}</span>
+    <span class="fbtns"><button id="fclr">Clear filters</button><button id="fcsv">Export CSV</button></span></div>${hint}</div>`:""}
   <div id="list"${routeMode?' class="route"':""}>${error?`<p class="err">${esc(error.message)}</p>`:""}${(orders||[]).map(orderCard).join("") || `<p class="mute">${filtered?"No orders match these filters.":(F.rider==="none"&&dash?"No unassigned orders. Pick a rider, or All riders, to see more.":"No orders yet. Tap + to add the first one.")}</p>`}</div>`;
 
   const applyF = () => { flt = {q:document.getElementById("fq").value, status:document.getElementById("fs").value, rider:document.getElementById("fr").value, from:document.getElementById("ff").value, to:document.getElementById("ft").value}; ordersTab(); };
@@ -412,6 +435,12 @@ async function summaryTab(){
     start = new Date(Y,M-1,1); end = new Date(Y,M,1);
     label = start.toLocaleDateString("en-GB",{month:"long",year:"numeric"});
     dateInput = `<input id="sd" type="month" value="${sumDate.slice(0,7)}" style="width:auto">`;
+  } else if (sumPeriod === "week") {
+    const dow = (new Date(Y,M-1,D).getDay() + 6) % 7;
+    start = new Date(Y,M-1,D-dow); end = new Date(Y,M-1,D-dow+7);
+    const last = new Date(end.getTime() - 86400000);
+    label = start.toLocaleDateString("en-GB",{day:"numeric",month:"short"}) + " – " + last.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
+    dateInput = `<input id="sd" type="date" value="${sumDate}" style="width:auto">`;
   } else if (sumPeriod === "year") {
     start = new Date(Y,0,1); end = new Date(Y+1,0,1); label = String(Y);
     dateInput = `<input id="sd" type="number" min="2020" max="2100" step="1" inputmode="numeric" value="${Y}" style="width:6.5em">`;
@@ -447,18 +476,17 @@ async function summaryTab(){
   const scope = sumRider ? (names[sumRider] || "Rider") : "All riders";
   const text = `${me.companies.name} – ${label} (${scope})\nDelivered: ${td}\nFailed: ${tf}\nValue delivered: ${money(tv)}\nRider earnings: ${money(te)}` +
     (sumRider ? "" : "\n\n" + rows.map(r=>`${r.n}: ${r.d} delivered, ${r.f} failed, ${money(r.v)}, earns ${money(r.e)}`).join("\n"));
-  const per = {day:"Daily",month:"Monthly",year:"Yearly"};
-  body.innerHTML = `<div class="card">
-    <div class="row"><div><label for="sp">Period</label><select id="sp">${Object.entries(per).map(([k,v])=>`<option value="${k}" ${sumPeriod===k?"selected":""}>${v}</option>`).join("")}</select></div>
-    <div><label for="sr">Rider</label><select id="sr"><option value="">All riders</option>${riders.map(r=>`<option value="${r.user_id}" ${sumRider===r.user_id?"selected":""}>${esc(r.full_name)}</option>`).join("")}</select></div></div>
-    <div style="display:flex;gap:8px;align-items:flex-end;margin-top:8px"><button type="button" id="sclr" style="flex:none">Clear filter</button><div><label for="sd" style="margin-top:0">${sumPeriod==="month"?"Month":sumPeriod==="year"?"Year":"Day"}</label>${dateInput}</div></div></div>
-  <div class="card"><b>${esc(label)}</b> <span class="mute">· ${esc(scope)}</span>
-    <div class="row" style="margin-top:8px"><div><div class="mute">Delivered</div><b style="font-size:1.4rem">${td}</b></div>
-    <div><div class="mute">Failed</div><b style="font-size:1.4rem">${tf}</b></div>
-    <div><div class="mute">Value delivered</div><b style="font-size:1.4rem">${money(tv)}</b></div>
-    <div><div class="mute">Rider earnings</div><b style="font-size:1.4rem">${money(te)}</b></div></div></div>
-  ${sumRider ? "" : rows.map(r=>`<div class="card"><b>${esc(r.n)}</b><div class="mute">${r.d} delivered · ${r.f} failed · ${money(r.v)} · earns ${money(r.e)}</div></div>`).join("")}
-  ${(td+tf) ? '<button class="p" id="cp" style="width:100%">Copy summary</button>' : '<p class="mute">No completed deliveries for this period.</p>'}`;
+  const per = {day:"Daily",week:"Weekly",month:"Monthly",year:"Yearly"};
+  const dlabel = {day:"Day",week:"Any day in the week",month:"Month",year:"Year"}[sumPeriod];
+  const tile = (l,v,c) => `<div class="tile"><div class="mute">${l}</div><b${c?` style="color:${c}"`:""}>${v}</b></div>`;
+  body.innerHTML = `<div class="card wide"><div class="sgrid">
+    <div><label for="sp">Period</label><select id="sp">${Object.entries(per).map(([k,v])=>`<option value="${k}" ${sumPeriod===k?"selected":""}>${v}</option>`).join("")}</select></div>
+    <div><label for="sr">Rider</label><select id="sr"><option value="">All riders</option>${riders.map(r=>`<option value="${r.user_id}" ${sumRider===r.user_id?"selected":""}>${esc(r.full_name)}</option>`).join("")}</select></div>
+    <div class="sdate"><button type="button" id="sclr">Clear filter</button><div><label for="sd">${dlabel}</label>${dateInput}</div></div></div></div>
+  <div class="card wide"><b>${esc(label)}</b> <span class="mute">· ${esc(scope)}</span>
+    <div class="tiles">${tile("Delivered",td)}${tile("Failed",tf,"var(--warn)")}${tile("Value delivered",money(tv))}${tile("Rider earnings",money(te))}</div></div>
+  ${sumRider ? "" : `<div class="cgrid">${rows.map(r=>`<div class="card"><b>${esc(r.n)}</b><div class="mute">${r.d} delivered · ${r.f} failed · ${money(r.v)} · earns ${money(r.e)}</div></div>`).join("")}</div>`}
+  ${(td+tf) ? '<button class="p" id="cp" style="width:100%;max-width:360px;margin-top:10px">Copy summary</button>' : '<p class="mute">No completed deliveries for this period.</p>'}`;
   document.getElementById("sclr").onclick = () => { sumPeriod = "day"; sumRider = ""; sumDate = new Date().toLocaleDateString("en-CA"); summaryTab(); };
   document.getElementById("sp").onchange = e => { sumPeriod = e.target.value; summaryTab(); };
   document.getElementById("sr").onchange = e => { sumRider = e.target.value; summaryTab(); };
@@ -485,9 +513,9 @@ function ridersTab(){
     <label>Full name</label><input id="rn"><label>Phone number</label><input id="rp" inputmode="tel" placeholder="024…">
     <label>Temporary password (min 8 characters)</label><input id="rw">
     <p class="err" id="rmsg"></p><button class="p" id="addr">Create rider</button></details>
-  ${[...riders].sort((a,b)=>(b.active-a.active)||a.full_name.localeCompare(b.full_name)).map(r=>`<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><span><b>${esc(r.full_name)}</b> <span class="mute">${esc(r.phone||"")}</span> ${r.active?"":'<span class="badge">inactive</span>'}</span><button data-rdel="${r.user_id}" data-name="${esc(r.full_name)}" aria-label="Delete rider" title="Delete rider" style="flex:none;min-width:0;padding:4px 10px;color:var(--warn)">🗑</button></div>
+  <div class="cgrid">${[...riders].sort((a,b)=>(b.active-a.active)||a.full_name.localeCompare(b.full_name)).map(r=>`<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><span><b>${esc(r.full_name)}</b> <span class="mute">${esc(r.phone||"")}</span> ${r.active?"":'<span class="badge">inactive</span>'}</span><button data-rdel="${r.user_id}" data-name="${esc(r.full_name)}" aria-label="Delete rider" title="Delete rider" style="flex:none;min-width:0;padding:4px 10px;color:var(--warn)">🗑</button></div>
     <div class="mute">Commission: ${Number(r.commission_percent||0)}% of delivered value</div>
-    <div class="row" style="margin-top:6px"><button data-toggle="${r.user_id}" data-active="${r.active}">${r.active?"Deactivate":"Reactivate"}</button><button data-reset="${r.user_id}" data-name="${esc(r.full_name)}">Reset password</button><button data-comm="${r.user_id}" data-pct="${Number(r.commission_percent||0)}">Set commission</button></div></div>`).join("") || '<p class="mute">No riders yet. Tap + to add one.</p>'}`;
+    <div class="btnrow"><button data-toggle="${r.user_id}" data-active="${r.active}">${r.active?"Deactivate":"Reactivate"}</button><button data-reset="${r.user_id}" data-name="${esc(r.full_name)}">Reset password</button><button data-comm="${r.user_id}" data-pct="${Number(r.commission_percent||0)}">Set commission</button></div></div>`).join("") || '<p class="mute">No riders yet. Tap + to add one.</p>'}</div>`;
   document.getElementById("addr").onclick = async () => {
     const v = id => document.getElementById(id).value.trim(), m = document.getElementById("rmsg");
     m.textContent = "Creating…";
