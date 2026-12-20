@@ -59,6 +59,12 @@ header .nbtn{position:absolute;left:6px;top:50%;transform:translateY(-50%);width
 .menu .mitem.on{background:var(--bg);color:var(--brand)}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin-bottom:10px}
 .stat{margin:0!important;padding:7px 10px!important}.stat .mute{font-size:.75rem}.stat b{font-size:1.1rem;color:var(--brand)}
+.ocard{position:relative}
+.ohead{min-height:34px;padding-right:205px;overflow-wrap:anywhere}
+.octl{position:absolute;top:8px;right:8px;display:flex;gap:6px;align-items:center}
+.octl .badge{padding:2px 9px}
+.stop .octl{right:58px}
+.photobtn{display:inline-block;padding:9px 14px;border:1px solid var(--brand);border-radius:8px;color:var(--brand);font-weight:600;cursor:pointer;margin-top:6px}
 footer{text-align:center;padding:10px 12px 18px;color:var(--mute);font-size:.7rem;line-height:1.5}footer b{color:var(--brand)}
 .fcontact{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 14px;margin-top:2px}.fcontact span{display:inline-flex;align-items:center;gap:5px;pointer-events:none;user-select:none;-webkit-user-select:none}.fcontact svg{width:13px;height:13px;color:var(--brand)}
 .sumrow{position:sticky;top:var(--hh,56px);z-index:15;margin:0 0 8px;padding:6px 0;background:color-mix(in srgb,var(--bg) 92%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
@@ -415,7 +421,7 @@ async function ordersTab(mode){
     const routeRow = n ? `<div style="margin:6px 0">${nameHtml}<span class="dh" role="button" aria-label="Drag to reorder" title="Drag to reorder">⠿</span></div>` : "";
     const sel = (cur)=>STATUSES.map(s=>`<option ${s===cur?"selected":""} value="${s}">${label(s)}</option>`).join("");
     const rsel = riderOpts.replace(`value="${o.rider_id}"`, `value="${o.rider_id}" selected`);
-    return `<div class="card${n?" stop":""}"${n?` data-id="${o.id}"`:""}><div class="row" style="justify-content:space-between">${n?stopHtml:nameHtml}<span style="flex:none;min-width:0;display:flex;gap:6px;align-items:center"><span class="badge st-${o.status}">${label(o.status)}</span>${o.status==="assigned"?`<button data-print="${o.id}" aria-label="Print delivery slip" title="Print delivery slip" style="padding:4px 10px;min-width:0">🖨</button>`:""}<button data-edit="${o.id}" aria-label="Edit order" title="Edit order" style="padding:4px 10px;min-width:0">✎</button><button data-del="${o.id}" aria-label="Delete order" title="Delete order" style="padding:4px 10px;min-width:0;color:var(--warn)">🗑</button></span></div>
+    return `<div class="card ocard${n?" stop":""}"${n?` data-id="${o.id}"`:""}><div class="ohead">${n?stopHtml:nameHtml}</div><span class="octl"><span class="badge st-${o.status}">${label(o.status)}</span>${o.status==="assigned"?`<button data-print="${o.id}" aria-label="Print delivery slip" title="Print delivery slip" style="padding:4px 10px;min-width:0">🖨</button>`:""}<button data-edit="${o.id}" aria-label="Edit order" title="Edit order" style="padding:4px 10px;min-width:0">✎</button><button data-del="${o.id}" aria-label="Delete order" title="Delete order" style="padding:4px 10px;min-width:0;color:var(--warn)">🗑</button></span>
       ${routeRow}
       <div class="mute">${esc(o.customer_phone||"")}</div>
       <div>${esc(o.pickup_address||"—")} → ${esc(o.dropoff_address)}</div>
@@ -642,16 +648,17 @@ async function riderView(){
       ${open?`<div class="row" style="margin-top:8px">
         ${next?`<button class="p" data-next="${o.id}" data-to="${next[0]}">${next[1]}</button>`:""}
         <button data-fail="${o.id}">Failed</button></div>
-        ${o.status==="in_transit"?`<label>Photo proof (take before tapping Delivered)</label><input type="file" accept="image/*" capture="environment" data-photo="${o.id}"><div id="pv${o.id}"></div>`:""}`:""}
+        ${o.status==="in_transit"?`<div class="mute" style="margin-top:8px">Photo proof (take before tapping Delivered)</div><label for="ph${o.id}" class="photobtn">📷 Take photo</label><input id="ph${o.id}" type="file" accept="image/*" capture="environment" data-photo="${o.id}" hidden><div id="pv${o.id}" class="mute">No photo taken yet</div>`:""}`:""}
       <p class="err hide" id="e${o.id}"></p></div>`;
   }).join("") || '<p class="mute">No deliveries assigned to you right now.</p>');
 
   document.querySelectorAll("[data-photo]").forEach(inp=>{
     inp.onclick = () => { lastPick = Date.now(); };
+    const lab = document.querySelector(`label[for="${inp.id}"]`); if (lab) lab.onclick = () => { lastPick = Date.now(); };
     inp.onchange = () => {
       const f = inp.files[0], pv = document.getElementById("pv"+inp.dataset.photo);
       if (!pv) return;
-      if (!f) { pv.innerHTML = ""; return; }
+      if (!f) { pv.innerHTML = "No photo taken yet"; return; }
       pv.innerHTML = `<img src="${URL.createObjectURL(f)}" alt="Photo to upload" style="display:block;max-width:100%;max-height:200px;border-radius:8px;margin-top:6px"><div class="mute">✔ Photo ready: ${esc(f.name)}</div>`;
     };
   });
