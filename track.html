@@ -11,6 +11,7 @@
 *{box-sizing:border-box}body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background-color:var(--bg);background-image:radial-gradient(circle at 1px 1px,var(--dot) 1.2px,transparent 0),linear-gradient(180deg,var(--bg) 0,var(--bg2) 100%);background-size:22px 22px,100% 100%;background-attachment:fixed;min-height:100vh;display:flex;flex-direction:column}
 header{padding:14px 16px;border-radius:12px;color:#fff;background:linear-gradient(135deg,#0b5a43,#128a66);border-bottom:4px solid var(--gold)}header h1{color:#fff;margin:0}header .mute{color:rgba(255,255,255,.82)}
 .contact{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 20px;margin-top:10px}.contact a{display:inline-flex;align-items:center;gap:6px;color:var(--brand);text-decoration:none;font-weight:600}
+.devby{display:flex;flex-direction:column;align-items:center;gap:5px}.devby img{height:30px;width:auto;background:#fff;border-radius:8px;padding:4px 10px}
 footer{text-align:center;padding:18px 16px 26px;color:var(--mute);font-size:.85rem}footer b{color:var(--brand)}
 main{max-width:520px;margin:0 auto;padding:16px;width:100%;flex:1}h1{font-size:1.2rem;margin:0 0 2px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:12px}
@@ -24,7 +25,7 @@ li:not(.done):not(.now){color:var(--mute)}.err{color:var(--warn)}
 <body>
 <main><header><h1 id="co">Delivery tracking</h1><div class="mute">This page updates automatically.</div></header><div id="out"></div></main>
 <footer>
-<div>Developed by <b>JMAD Tech &amp; Consult</b></div>
+<div class="devby">Developed by<img src="jmad-logo.png" alt="JMAD Tech &amp; Consult"></div>
 <div class="contact"><a href="mailto:jtconsult26@gmail.com" aria-label="Email JMAD Tech &amp; Consult"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg><span>jtconsult26@gmail.com</span></a><a href="https://wa.me/233257270925" target="_blank" rel="noopener" aria-label="WhatsApp JMAD Tech &amp; Consult"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><g transform="translate(7 7) scale(.42)"><path stroke-width="3.6" d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></g></svg><span>+233 25 727 0925</span></a></div>
 </footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
