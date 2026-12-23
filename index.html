@@ -65,6 +65,7 @@ header .nbtn{position:absolute;left:6px;top:50%;transform:translateY(-50%);width
 .octl .badge{padding:2px 9px}
 .stop .octl{right:58px}
 .photobtn{display:inline-block;padding:9px 14px;border:1px solid var(--brand);border-radius:8px;color:var(--brand);font-weight:600;cursor:pointer;margin-top:6px}
+.devby{display:flex;flex-direction:column;align-items:center;gap:5px}.devby img{height:30px;width:auto;background:#fff;border-radius:8px;padding:4px 10px}
 footer{text-align:center;padding:10px 12px 18px;color:var(--mute);font-size:.7rem;line-height:1.5}footer b{color:var(--brand)}
 .fcontact{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 14px;margin-top:2px}.fcontact span{display:inline-flex;align-items:center;gap:5px;pointer-events:none;user-select:none;-webkit-user-select:none}.fcontact svg{width:13px;height:13px;color:var(--brand)}
 .sumrow{position:sticky;top:var(--hh,56px);z-index:15;margin:0 0 8px;padding:6px 0;background:color-mix(in srgb,var(--bg) 92%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
@@ -126,7 +127,7 @@ input,select{min-height:42px}input[type=date],input[type=month]{min-width:0;max-
 <body>
 <main id="app"></main>
 <footer>
-<div>Developed by <b>JMAD Tech &amp; Consult</b></div>
+<div class="devby">Developed by<img src="jmad-logo.png" alt="JMAD Tech &amp; Consult"></div>
 <div id="fcontact" class="fcontact"></div>
 </footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
