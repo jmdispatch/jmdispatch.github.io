@@ -235,7 +235,7 @@ function passwordView(msg=""){
     if (a.length < 8) return m.textContent = "Use at least 8 characters.";
     if (a !== b) return m.textContent = "The two passwords do not match.";
     m.textContent = "Saving…";
-    const {error} = await sb.auth.updateUser({password: a, data: {must_change_password: false}});
+    const {error} = await sb.auth.updateUser({password: a, data: {must_change_password: true}});
     if (error) return m.textContent = error.message;
     start();
   };
