@@ -67,6 +67,8 @@ header .nbtn{position:absolute;left:6px;top:50%;transform:translateY(-50%);width
 .photobtn{display:inline-block;padding:9px 14px;border:1px solid var(--brand);border-radius:8px;color:var(--brand);font-weight:600;cursor:pointer;margin-top:6px}
 .devby{display:flex;flex-direction:column;align-items:center;gap:5px}.devby img{height:30px;width:auto;background:#fff;border-radius:8px;padding:4px 10px}
 .hlogo{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:34px;height:34px}
+.rcard{position:relative}
+.rdel{position:absolute;top:8px;right:8px;width:38px;height:38px;padding:0;display:flex;align-items:center;justify-content:center;color:var(--warn);background:transparent;border:1px solid var(--warn);border-radius:8px;cursor:pointer}
 footer{text-align:center;padding:10px 12px 18px;color:var(--mute);font-size:.7rem;line-height:1.5}footer b{color:var(--brand)}
 .fcontact{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 14px;margin-top:2px}.fcontact span{display:inline-flex;align-items:center;gap:5px;pointer-events:none;user-select:none;-webkit-user-select:none}.fcontact svg{width:13px;height:13px;color:var(--brand)}
 .sumrow{position:sticky;top:var(--hh,56px);z-index:15;margin:0 0 8px;padding:6px 0;background:color-mix(in srgb,var(--bg) 92%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
@@ -217,9 +219,32 @@ function loginView(msg=""){
   };
 }
 
+function passwordView(msg=""){
+  $app.innerHTML = `<header><img class="hlogo" src="icon-192.png" alt=""><div><h1>Set a new password</h1><span class="mute">Choose your own password to continue</span></div></header>
+  <div class="card"><p class="mute" style="margin-top:0">Your admin gave you a temporary password. Please choose a new one that only you know.</p>
+  <label for="np">New password (at least 8 characters)</label><input id="np" type="password" autocomplete="new-password">
+  <label for="np2">Confirm new password</label><input id="np2" type="password" autocomplete="new-password">
+  <p class="err" id="pmsg">${esc(msg)}</p>
+  <button class="p" id="psave" style="width:100%">Save and continue</button>
+  <button id="pout" style="width:100%;margin-top:8px">Sign out</button></div>`;
+  setFooterContacts();
+  const m = document.getElementById("pmsg");
+  document.getElementById("pout").onclick = async () => { await sb.auth.signOut(); me = null; loginView(); };
+  document.getElementById("psave").onclick = async () => {
+    const a = document.getElementById("np").value, b = document.getElementById("np2").value;
+    if (a.length < 8) return m.textContent = "Use at least 8 characters.";
+    if (a !== b) return m.textContent = "The two passwords do not match.";
+    m.textContent = "Saving…";
+    const {error} = await sb.auth.updateUser({password: a, data: {must_change_password: false}});
+    if (error) return m.textContent = error.message;
+    start();
+  };
+}
+
 async function start(){
   const {data:{user}} = await sb.auth.getUser();
   if (!user) return loginView();
+  if (user.user_metadata && user.user_metadata.must_change_password) return passwordView();
   const {data, error} = await sb.from("company_members").select("*, companies(name)").eq("user_id", user.id).eq("active", true).limit(1);
   if (error || !data || !data.length) { await sb.auth.signOut(); return loginView(error ? "Error: " + error.message : "This account isn't linked to a company. Ask your admin."); }
   me = data[0]; tab = "dashboard"; flt = FLT0();
@@ -581,7 +606,7 @@ function ridersTab(){
     <label>Full name</label><input id="rn"><label>Phone number</label><input id="rp" inputmode="tel" placeholder="024…">
     <label>Temporary password (min 8 characters)</label><input id="rw">
     <p class="err" id="rmsg"></p><button class="p" id="addr">Create rider</button></details>
-  <div class="cgrid">${[...riders].sort((a,b)=>(b.active-a.active)||a.full_name.localeCompare(b.full_name)).map(r=>`<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><span><b>${esc(r.full_name)}</b> <span class="mute">${esc(r.phone||"")}</span> ${r.active?"":'<span class="badge">inactive</span>'}</span><button data-rdel="${r.user_id}" data-name="${esc(r.full_name)}" aria-label="Delete rider" title="Delete rider" style="flex:none;min-width:0;padding:4px 10px;color:var(--warn)">🗑</button></div>
+  <div class="cgrid">${[...riders].sort((a,b)=>(b.active-a.active)||a.full_name.localeCompare(b.full_name)).map(r=>`<div class="card rcard"><div style="padding-right:50px;min-height:38px"><b>${esc(r.full_name)}</b> <span class="mute">${esc(r.phone||"")}</span> ${r.active?"":'<span class="badge">inactive</span>'}</div><button class="rdel" data-rdel="${r.user_id}" data-name="${esc(r.full_name)}" aria-label="Delete rider" title="Delete rider">${SV('<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/>')}</button>
     <div class="mute">Commission: ${Number(r.commission_percent||0)}% of delivered value</div>
     <div class="btnrow"><button data-toggle="${r.user_id}" data-active="${r.active}">${r.active?"Deactivate":"Reactivate"}</button><button data-reset="${r.user_id}" data-name="${esc(r.full_name)}">Reset password</button><button data-comm="${r.user_id}" data-pct="${Number(r.commission_percent||0)}">Set commission</button></div></div>`).join("") || '<p class="mute">No riders yet. Tap + to add one.</p>'}</div>`;
   document.getElementById("addr").onclick = async () => {
