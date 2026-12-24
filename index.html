@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 :root{color-scheme:dark;--bg:#111815;--bg2:#17211c;--dot:rgba(63,182,139,.09);--card:#1b2420;--ink:#eef2ef;--mute:#9aa7a0;--line:#2b3832;--brand:#3fb68b;--brand-ink:#08130e;--gold:#f0b93a;--yellow:#ffd23f;--warn:#ff8a80}
-:root[data-theme="light"]{color-scheme:light;--bg:#ffffff;--bg2:#ffffff;--dot:transparent;--card:#ffffff;--ink:#1d2421;--mute:#5d6a63;--line:#d3ddd7;--brand:#0f6b4f;--brand-ink:#ffffff;--gold:#e0a526;--yellow:#f2b705;--warn:#b3261e}
+:root[data-theme="light"]{color-scheme:light;--bg:#ffffff;--bg2:#ffffff;--dot:transparent;--card:#eef7f0;--ink:#1d2421;--mute:#5d6a63;--line:#d3ddd7;--brand:#0f6b4f;--brand-ink:#ffffff;--gold:#e0a526;--yellow:#f2b705;--warn:#b3261e}
 *{box-sizing:border-box}
 body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background-color:var(--bg);background-image:radial-gradient(circle at 1px 1px,var(--dot) 1.2px,transparent 0),linear-gradient(180deg,var(--bg) 0,var(--bg2) 100%);background-size:22px 22px,100% 100%;background-attachment:fixed;min-height:100vh;display:flex;flex-direction:column}
 main{width:100%;flex:1}
@@ -96,9 +96,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 :root[data-theme="light"] .st-delivered{background:rgba(15,107,79,.14)}
 :root[data-theme="light"] .st-failed{background:rgba(179,38,30,.12)}
 :root[data-theme="light"] .card{box-shadow:0 1px 4px rgba(15,40,30,.10)}
-:root[data-theme="light"] .menu .mitem.on{background:#e6f2ec}
-:root[data-theme="light"] header .menu a:hover,:root[data-theme="light"] header .menu button:hover{background:#eef5f1}
-:root[data-theme="light"] .tile,:root[data-theme="light"] .stat{box-shadow:0 1px 3px rgba(15,40,30,.08)}
+:root[data-theme="light"] .menu .mitem.on{background:#d3ebdc}
+:root[data-theme="light"] header .menu a:hover,:root[data-theme="light"] header .menu button:hover{background:#dcefe3}
+:root[data-theme="light"] .tile,:root[data-theme="light"] .stat{background:#fff8dc;box-shadow:0 1px 3px rgba(15,40,30,.08)}
 .mute{color:var(--mute);font-size:.9rem}.err{color:var(--warn);margin:8px 0}
 .hide{display:none}
 @media (min-width:900px){
@@ -706,7 +706,7 @@ async function riderView(){
   const {data:done} = await sb.from("orders").select("status,price").eq("rider_id", me.user_id).in("status",["delivered","failed"]).gte("completed_at", startOfDay.toISOString());
   const dl = (done||[]).filter(x=>x.status==="delivered");
   const total = dl.reduce((a,x)=>a+Number(x.price||0), 0), pct = Number(me.commission_percent||0);
-  const box = (l,v) => `<div class="card" style="margin:0;padding:5px 10px;min-width:0"><div class="mute" style="font-size:.72rem">${l}</div><b style="font-size:.95rem;color:var(--brand)">${v}</b></div>`;
+  const box = (l,v) => `<div class="card tile" style="margin:0;padding:5px 10px;min-width:0"><div class="mute" style="font-size:.72rem">${l}</div><b style="font-size:.95rem;color:var(--brand)">${v}</b></div>`;
   const sumCard = `<div class="row sumrow" style="gap:8px">${box("Total value delivered",fee(total))}${box("Earnings",fee(total*pct/100))}</div>`;
   body.innerHTML = sumCard + (orders.map(o=>{
     const next = {assigned:["picked_up","Picked up"], picked_up:["in_transit","On the way"], in_transit:["delivered","Delivered"]}[o.status];
