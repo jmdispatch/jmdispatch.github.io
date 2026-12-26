@@ -70,6 +70,9 @@ header .nbtn{position:absolute;left:6px;top:50%;transform:translateY(-50%);width
 .hlogo{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:34px;height:34px}
 .rcard{position:relative}
 .rdel{position:absolute;top:8px;right:8px;width:38px;height:38px;padding:0;display:flex;align-items:center;justify-content:center;color:var(--warn);background:transparent;border:1px solid var(--warn);border-radius:8px;cursor:pointer}
+.spin{width:36px;height:36px;margin:48px auto;border:4px solid var(--line);border-top-color:var(--brand);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:2.4s}}
 footer{text-align:center;padding:10px 12px 18px;color:var(--mute);font-size:.7rem;line-height:1.5}footer b{color:var(--brand)}
 .fcontact{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 14px;margin-top:2px}.fcontact span{display:inline-flex;align-items:center;gap:5px;pointer-events:none;user-select:none;-webkit-user-select:none}.fcontact svg{width:13px;height:13px;color:var(--brand)}
 .sumrow{position:sticky;top:var(--hh,56px);z-index:15;margin:0 0 8px;padding:6px 0;background:color-mix(in srgb,var(--bg) 92%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
@@ -138,7 +141,7 @@ input,select{min-height:42px}input[type=date],input[type=month]{min-width:0;max-
 </style>
 </head>
 <body>
-<main id="app"></main>
+<main id="app"><div class="spin" role="status" aria-label="Loading"></div></main>
 <footer>
 <div class="devby">Developed by<img src="jmad-logo.png" alt="JMAD Tech &amp; Consult"></div>
 <div id="fcontact" class="fcontact"></div>
@@ -190,7 +193,7 @@ function menuHtml(showExit, contacts=true){
     <a href="mailto:jtconsult26@gmail.com">${ICON_MAIL}<span>jtconsult26@gmail.com</span></a>
     <a href="https://wa.me/233257270925" target="_blank" rel="noopener">${ICON_WA}<span>+233 25 727 0925</span></a>`:""}
     ${contacts?'<div class="msep"></div>':""}<button type="button" role="menuitem" id="themeb" class="mitem">${themeBtnInner()}</button>
-    ${me&&me.role==="admin"?`<button type="button" role="menuitem" id="logob" class="mitem">${SV('<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>')}<span>Company logo</span></button><input type="file" id="logof" accept="image/*" hidden>`:""}
+    ${me&&me.role==="admin"?`<button type="button" role="menuitem" id="logob" class="mitem">${SV('<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>')}<span>Company logo</span></button><input type="file" id="logof" accept="image/*" hidden><button type="button" role="menuitem" id="contactb" class="mitem">${SV('<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>')}<span>Company contact</span></button>`:""}
     ${showExit?`<div class="msep"></div><button type="button" id="out" class="mitem">${ICON_OUT}<span>Sign out</span></button>`:""}
   </div>`;
 }
@@ -274,11 +277,12 @@ async function start(){
 
 const shell = (inner) => `<header>${me.role!=="rider"?navHtml():""}<div><h1>${esc(me.companies.name)}</h1><span class="mute">${esc(me.full_name)} · ${me.role}</span></div>${menuHtml(true, me.role!=="rider")}</header>${inner}`;
 function setFooterContacts(){ const f = document.getElementById("fcontact"); if (f) f.innerHTML = (me && me.role === "rider") ? `<span>${ICON_MAIL}jtconsult26@gmail.com</span><span>${ICON_WA}+233 25 727 0925</span>` : ""; }
-function slipHtml(list, logo){
+function slipHtml(list, logo, contact){
   const name = me.companies.name;
   const head = logo ? `<img src="${esc(logo)}" alt="">` : `<div class="cn">${esc(name)}</div>`;
   const row = (k,v,c) => `<tr class="${c||""}"><td class="k">${k}</td><td class="v">${esc(v||"—")}</td></tr>`;
-  const slip = o => `<div class="slip"><div class="hd">${head}</div><table>${row("Customer name",o.customer_name)}${row("Pickup point",o.pickup_address)}${row("Destination",o.dropoff_address)}${row("Delivery fee", o.price!=null&&o.price!=="" ? fee(o.price) : "", "fee")}</table></div>`;
+  const ct = (contact || "").replace(/\s*\n+\s*/g, " · ").trim();
+  const slip = o => `<div class="slip">${logo?`<div class="wm"><img src="${esc(logo)}" alt=""></div>`:""}<div class="hd">${head}</div><table>${row("Customer name",o.customer_name)}${row("Pickup point",o.pickup_address)}${row("Destination",o.dropoff_address)}${row("Delivery fee", o.price!=null&&o.price!=="" ? fee(o.price) : "", "fee")}</table>${ct?`<div class="ft">${esc(ct)}</div>`:""}</div>`;
   const pages = [];
   for (let i = 0; i < list.length; i += 10) pages.push(`<div class="page">${list.slice(i,i+10).map(slip).join("")}</div>`);
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Delivery slips</title><style>
@@ -286,7 +290,11 @@ function slipHtml(list, logo){
   body{font-family:Arial,Helvetica,sans-serif;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .page{width:210mm;height:297mm;display:grid;grid-template-columns:105mm 105mm;grid-template-rows:repeat(5,59.4mm);page-break-after:always;overflow:hidden}
   .page:last-child{page-break-after:auto}
-  .slip{width:105mm;height:59.4mm;padding:3.5mm 5mm;border:.25mm dashed #999;overflow:hidden}
+  .slip{position:relative;width:105mm;height:59.4mm;padding:3.5mm 5mm 7mm;border:.5mm dashed #888;overflow:hidden}
+  .slip>div,.slip>table{position:relative;z-index:1}
+  .slip>.wm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:0;opacity:.1}
+  .wm img{max-width:70mm;max-height:42mm;object-fit:contain}
+  .slip>.ft{position:absolute;left:5mm;right:5mm;bottom:1.8mm;text-align:center;font-size:6.5pt;line-height:1.25;color:#444;border-top:.2mm solid #ccc;padding-top:.8mm}
   .hd{height:12mm;display:flex;align-items:center;justify-content:center;border-bottom:.6mm solid #e0a526;padding-bottom:1.5mm;margin-bottom:2mm}
   .hd img{max-height:10.5mm;max-width:85mm;object-fit:contain}.cn{font-size:12pt;font-weight:700;color:#0f6b4f;text-align:center}
   table{width:100%;border-collapse:collapse;table-layout:fixed}
@@ -299,18 +307,34 @@ function slipHtml(list, logo){
 function printSlip(o){ return printSlips([o]); }
 async function printSlips(list){
   if (!list.length) return alert("There are no assigned orders to print.");
-  let logo = "";
+  let logo = "", contact = "";
   try {
     const {data} = await sb.from("companies").select("logo_path").eq("id", me.company_id).single();
     if (data && data.logo_path) logo = sb.storage.from("company-logos").getPublicUrl(data.logo_path).data.publicUrl;
   } catch(_) {}
+  try {
+    const {data} = await sb.from("companies").select("contact_info").eq("id", me.company_id).single();
+    if (data && data.contact_info) contact = data.contact_info;
+  } catch(_) {}
   const f = document.createElement("iframe");
   f.style.cssText = "position:fixed;left:-9999px;top:0;width:210mm;height:297mm;border:0";
   document.body.appendChild(f);
-  const d = f.contentWindow.document; d.open(); d.write(slipHtml(list, logo)); d.close();
+  const d = f.contentWindow.document; d.open(); d.write(slipHtml(list, logo, contact)); d.close();
   const wait = [...d.images].filter(i => !i.complete).map(i => new Promise(r => { i.onload = r; i.onerror = r; }));
   await Promise.all(wait);
   setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch(_) {} setTimeout(() => f.remove(), 60000); }, 200);
+}
+async function editContact(){
+  let cur = "";
+  try {
+    const {data, error} = await sb.from("companies").select("contact_info").eq("id", me.company_id).single();
+    if (error) throw error;
+    cur = (data && data.contact_info) || "";
+  } catch(e) { return alert("Could not load the contact: " + (e.message || e) + "\n\nHas the contact SQL been run in Supabase?"); }
+  const v = prompt("Contact shown at the bottom of printed delivery slips (for example: Tel 024 000 0000 · info@company.com):", cur);
+  if (v === null) return;
+  const {error} = await sb.from("companies").update({contact_info: v.trim() || null}).eq("id", me.company_id);
+  alert(error ? "Could not save: " + error.message : "Contact saved. It will appear at the bottom of printed delivery slips.");
 }
 async function uploadLogo(e){
   const file = e.target.files[0]; if (!file) return;
@@ -330,11 +354,12 @@ async function uploadLogo(e){
 }
 function bindOut(){ bindMenu(); setFooterContacts();
   const lb = document.getElementById("logob"), lf = document.getElementById("logof");
-  if (lb && lf) { lb.onclick = () => { lf.click(); closeMenu(); }; lf.onchange = uploadLogo; } document.getElementById("out").onclick = async()=>{ await sb.auth.signOut(); me=null; tab="dashboard"; flt=FLT0(); loginView(); }; }
+  if (lb && lf) { lb.onclick = () => { lf.click(); closeMenu(); }; lf.onchange = uploadLogo; }
+  const cb = document.getElementById("contactb"); if (cb) cb.onclick = () => { closeMenu(); editContact(); }; document.getElementById("out").onclick = async()=>{ await sb.auth.signOut(); me=null; tab="dashboard"; flt=FLT0(); loginView(); }; }
 
 // ---------------- STAFF ----------------
 async function staffView(){
-  $app.innerHTML = shell(`<div id="body">Loading…</div>`);
+  $app.innerHTML = shell(`<div id="body"><div class="spin" role="status" aria-label="Loading"></div></div>`);
   bindOut(); bindNav();
   const {data} = await sb.from("company_members").select("user_id,full_name,phone,active,commission_percent").eq("company_id", me.company_id).eq("role","rider").order("full_name");
   riders = data || [];
@@ -693,7 +718,7 @@ function uploadNow(id, f){
   return u.promise;
 }
 async function riderView(){
-  $app.innerHTML = shell(`<div id="body">Loading…</div>`);
+  $app.innerHTML = shell(`<div id="body"><div class="spin" role="status" aria-label="Loading"></div></div>`);
   bindOut();
   const startOfDay = new Date(); startOfDay.setHours(0,0,0,0);
   const {data:orders,error} = await sb.from("orders").select("*").eq("rider_id", me.user_id).or(`status.in.(assigned,picked_up,in_transit),completed_at.gte.${startOfDay.toISOString()}`).order("created_at",{ascending:false}).limit(50);
