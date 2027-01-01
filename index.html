@@ -13,14 +13,17 @@
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-:root{color-scheme:dark;--bg:#111815;--bg2:#17211c;--dot:rgba(63,182,139,.09);--card:#1b2420;--ink:#eef2ef;--mute:#9aa7a0;--line:#2b3832;--brand:#3fb68b;--brand-ink:#08130e;--gold:#f0b93a;--yellow:#ffd23f;--warn:#ff8a80}
-:root[data-theme="light"]{color-scheme:light;--bg:#ffffff;--bg2:#ffffff;--dot:transparent;--card:#eef7f0;--ink:#1d2421;--mute:#5d6a63;--line:#d3ddd7;--brand:#0f6b4f;--brand-ink:#ffffff;--gold:#e0a526;--yellow:#f2b705;--warn:#b3261e}
+:root{color-scheme:dark;--bg:#111815;--bg2:#17211c;--dot:rgba(63,182,139,.09);--card:#1b2420;--ink:#eef2ef;--mute:#9aa7a0;--line:#2b3832;--brand:var(--bc-dark,#3fb68b);--brand-ink:var(--bi-dark,#08130e);--gold:#f0b93a;--yellow:#ffd23f;--warn:#ff8a80}
+:root[data-theme="light"]{color-scheme:light;--bg:#ffffff;--bg2:#ffffff;--dot:transparent;--card:#eef7f0;--ink:#1d2421;--mute:#5d6a63;--line:#d3ddd7;--brand:var(--bc-light,#0f6b4f);--brand-ink:var(--bi-light,#ffffff);--gold:#e0a526;--yellow:#f2b705;--warn:#b3261e}
+/* a company brand colour (set from its logo) re-tints the neutrals too */
+:root[data-brand]{--bg:color-mix(in srgb,var(--bc-dark) 6%,#0d0d0d);--bg2:color-mix(in srgb,var(--bc-dark) 9%,#121212);--dot:color-mix(in srgb,var(--bc-dark) 10%,transparent);--card:color-mix(in srgb,var(--bc-dark) 10%,#161616);--line:color-mix(in srgb,var(--bc-dark) 20%,#262626)}
+:root[data-brand][data-theme="light"]{--bg:#ffffff;--bg2:#ffffff;--dot:transparent;--card:color-mix(in srgb,var(--bc-light) 8%,#ffffff);--line:color-mix(in srgb,var(--bc-light) 22%,#ffffff)}
 *{box-sizing:border-box}
 body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background-color:var(--bg);background-image:radial-gradient(circle at 1px 1px,var(--dot) 1.2px,transparent 0),linear-gradient(180deg,var(--bg) 0,var(--bg2) 100%);background-size:22px 22px,100% 100%;background-attachment:fixed;min-height:100vh;display:flex;flex-direction:column}
 main{width:100%;flex:1}
 main{max-width:760px;margin:0 auto;padding:16px}
 h1{font-size:1.25rem;margin:0}h2{font-size:1.05rem;margin:20px 0 8px}
-header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px;padding:14px 16px;border-radius:12px;color:#fff;background:linear-gradient(135deg,#0b5a43,#128a66);border-bottom:4px solid var(--gold)}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px;padding:14px 16px;border-radius:12px;color:#fff;background:linear-gradient(135deg,var(--h1,#0b5a43),var(--h2,#128a66));border-bottom:4px solid var(--gold)}
 header h1{color:#fff}header .mute{color:rgba(255,255,255,.82)}
 header button{background:rgba(255,255,255,.16);color:#fff;border-color:rgba(255,255,255,.4)}
 .card{box-shadow:0 1px 3px rgba(11,60,45,.08)}
@@ -90,17 +93,17 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .st-assigned{background:rgba(96,165,250,.18);color:#93c5fd}
 .st-picked_up{background:rgba(251,191,36,.18);color:#fbbf24}
 .st-in_transit{background:rgba(167,139,250,.2);color:#c4b5fd}
-.st-delivered{background:rgba(63,182,139,.2);color:var(--brand)}
+.st-delivered{background:rgba(63,182,139,.2);color:#3fb68b}
 .st-failed{background:rgba(255,138,128,.18);color:var(--warn)}
 :root[data-theme="light"] .st-pending{background:rgba(104,115,109,.14)}
 :root[data-theme="light"] .st-assigned{background:rgba(37,99,235,.12);color:#1d4ed8}
 :root[data-theme="light"] .st-picked_up{background:rgba(217,119,6,.14);color:#b45309}
 :root[data-theme="light"] .st-in_transit{background:rgba(124,58,237,.12);color:#6d28d9}
-:root[data-theme="light"] .st-delivered{background:rgba(15,107,79,.14)}
+:root[data-theme="light"] .st-delivered{background:rgba(15,107,79,.14);color:#0f6b4f}
 :root[data-theme="light"] .st-failed{background:rgba(179,38,30,.12)}
 :root[data-theme="light"] .card{box-shadow:0 1px 4px rgba(15,40,30,.10)}
-:root[data-theme="light"] .menu .mitem.on{background:#d3ebdc}
-:root[data-theme="light"] header .menu a:hover,:root[data-theme="light"] header .menu button:hover{background:#dcefe3}
+:root[data-theme="light"] .menu .mitem.on{background:color-mix(in srgb,var(--brand) 16%,#ffffff)}
+:root[data-theme="light"] header .menu a:hover,:root[data-theme="light"] header .menu button:hover{background:color-mix(in srgb,var(--brand) 11%,#ffffff)}
 :root[data-theme="light"] .tile,:root[data-theme="light"] .stat{background:#fff8dc;box-shadow:0 1px 3px rgba(15,40,30,.08)}
 .mute{color:var(--mute);font-size:.9rem}.err{color:var(--warn);margin:8px 0}
 .hide{display:none}
@@ -181,10 +184,71 @@ const ICON_ORDERS = SV('<rect x="5" y="3" width="14" height="18" rx="2"/><path d
 const ICON_RIDERS = SV('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>');
 const ICON_CHART = SV('<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>');
 const ICON_DOTS = `<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>`;
+const ICON_PALETTE = SV('<circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.5-.7 1.5-1.5 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.8.7-1.5 1.5-1.5H16c3.3 0 6-2.7 6-6 0-4.9-4.5-8.8-10-8.8z"/>');
 const ICON_SUN = SV('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>');
 const ICON_MOON = SV('<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>');
 const curTheme = () => document.documentElement.dataset.theme === "light" ? "light" : "dark";
 const themeBtnInner = () => curTheme() === "light" ? `${ICON_MOON}<span>Dark mode</span>` : `${ICON_SUN}<span>Light mode</span>`;
+const BRAND_DEFAULT = "#0f6b4f";
+const hex2rgb = h => { const n = parseInt(h.slice(1), 16); return [(n>>16)&255, (n>>8)&255, n&255]; };
+const rgb2hex = (r,g,b) => "#" + [r,g,b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2,"0")).join("");
+function rgb2hsl(r,g,b){
+  r/=255; g/=255; b/=255;
+  const mx = Math.max(r,g,b), mn = Math.min(r,g,b), l = (mx+mn)/2; let h = 0, s = 0;
+  if (mx !== mn) { const d = mx-mn; s = l>0.5 ? d/(2-mx-mn) : d/(mx+mn); h = mx===r ? (g-b)/d+(g<b?6:0) : mx===g ? (b-r)/d+2 : (r-g)/d+4; h /= 6; }
+  return [h,s,l];
+}
+function hsl2rgb(h,s,l){
+  if (s === 0) { const v = l*255; return [v,v,v]; }
+  const q = l<0.5 ? l*(1+s) : l+s-l*s, p = 2*l-q;
+  const f = t => { t = (t+1)%1; return (t<1/6 ? p+(q-p)*6*t : t<1/2 ? q : t<2/3 ? p+(q-p)*(2/3-t)*6 : p)*255; };
+  return [f(h+1/3), f(h), f(h-1/3)];
+}
+const relLum = ([r,g,b]) => { const f = v => { v/=255; return v<=0.03928 ? v/12.92 : Math.pow((v+0.055)/1.055, 2.4); }; return 0.2126*f(r)+0.7152*f(g)+0.0722*f(b); };
+const contrastRatio = (a,b) => { const x = relLum(a), y = relLum(b); return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05); };
+function fitColor(hex, bg, min, dir){
+  let [h,s,l] = rgb2hsl(...hex2rgb(hex));
+  for (let i = 0; i < 60; i++) { if (contrastRatio(hsl2rgb(h,s,l), bg) >= min) break; l = Math.max(0, Math.min(1, l + dir*0.02)); }
+  return rgb2hex(...hsl2rgb(h,s,l));
+}
+function brandVars(hex){
+  const white = [255,255,255], darkCard = [27,36,32];
+  const light = fitColor(hex, white, 4.5, -1), dark = fitColor(hex, darkCard, 4.5, +1), h2 = fitColor(hex, white, 4.5, -1);
+  const [h,s,l] = rgb2hsl(...hex2rgb(h2)), h1 = rgb2hex(...hsl2rgb(h, s, Math.max(0, l-0.08)));
+  const ink = bg => contrastRatio([255,255,255], hex2rgb(bg)) >= contrastRatio([10,10,10], hex2rgb(bg)) ? "#ffffff" : "#0a0a0a";
+  return {light, dark, h1, h2, inkLight: ink(light), inkDark: ink(dark)};
+}
+function applyBrand(hex){
+  const el = document.documentElement, names = ["--bc-dark","--bc-light","--bi-dark","--bi-light","--h1","--h2"];
+  if (!/^#[0-9a-f]{6}$/i.test(hex || "")) { names.forEach(n => el.style.removeProperty(n)); el.removeAttribute("data-brand"); try { localStorage.removeItem("brand"); } catch(_) {} return; }
+  const v = brandVars(hex);
+  el.style.setProperty("--bc-dark", v.dark); el.style.setProperty("--bc-light", v.light);
+  el.style.setProperty("--bi-dark", v.inkDark); el.style.setProperty("--bi-light", v.inkLight);
+  el.style.setProperty("--h1", v.h1); el.style.setProperty("--h2", v.h2);
+  el.setAttribute("data-brand", "1");
+  try { localStorage.setItem("brand", hex); } catch(_) {}
+}
+function dominantColor(src){
+  const n = 64, c = document.createElement("canvas"); c.width = n; c.height = n;
+  const x = c.getContext("2d"); x.drawImage(src, 0, 0, n, n);
+  const d = x.getImageData(0, 0, n, n).data;
+  const bins = Array.from({length:12}, () => ({w:0, r:0, g:0, b:0})), all = {w:0, r:0, g:0, b:0};
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i+3] < 128) continue;
+    const [h,s,l] = rgb2hsl(d[i], d[i+1], d[i+2]);
+    if (l > 0.93) continue;
+    all.w++; all.r += d[i]; all.g += d[i+1]; all.b += d[i+2];
+    if (s > 0.25 && l > 0.15 && l < 0.85) {
+      const k = Math.floor(h*12) % 12, w = s*(1-Math.abs(l-0.5));
+      bins[k].w += w; bins[k].r += w*d[i]; bins[k].g += w*d[i+1]; bins[k].b += w*d[i+2];
+    }
+  }
+  const best = bins.reduce((a,b) => b.w > a.w ? b : a);
+  if (best.w > 0.5) return rgb2hex(best.r/best.w, best.g/best.w, best.b/best.w);
+  if (all.w > 0) return rgb2hex(all.r/all.w, all.g/all.w, all.b/all.w);
+  return null;
+}
+try { applyBrand(localStorage.getItem("brand")); } catch(_) {}
 function applyTheme(t){ document.documentElement.dataset.theme = t; try { localStorage.setItem("theme", t); } catch(_) {} }
 function menuHtml(showExit, contacts=true){
   return `<button type="button" id="mbtn" class="mbtn" aria-label="Menu" aria-haspopup="true" aria-expanded="false" title="Menu">${ICON_DOTS}</button>
@@ -193,7 +257,7 @@ function menuHtml(showExit, contacts=true){
     <a href="mailto:jtconsult26@gmail.com">${ICON_MAIL}<span>jtconsult26@gmail.com</span></a>
     <a href="https://wa.me/233257270925" target="_blank" rel="noopener">${ICON_WA}<span>+233 25 727 0925</span></a>`:""}
     ${contacts?'<div class="msep"></div>':""}<button type="button" role="menuitem" id="themeb" class="mitem">${themeBtnInner()}</button>
-    ${me&&me.role==="admin"?`<button type="button" role="menuitem" id="logob" class="mitem">${SV('<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>')}<span>Company logo</span></button><input type="file" id="logof" accept="image/*" hidden><button type="button" role="menuitem" id="contactb" class="mitem">${SV('<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>')}<span>Company contact</span></button>`:""}
+    ${me&&me.role==="admin"?`<button type="button" role="menuitem" id="logob" class="mitem">${SV('<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>')}<span>Company logo</span></button><input type="file" id="logof" accept="image/*" hidden><button type="button" role="menuitem" id="contactb" class="mitem">${SV('<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>')}<span>Company contact</span></button><button type="button" role="menuitem" id="brandb" class="mitem">${ICON_PALETTE}<span>Brand colour</span></button>`:""}
     ${showExit?`<div class="msep"></div><button type="button" id="out" class="mitem">${ICON_OUT}<span>Sign out</span></button>`:""}
   </div>`;
 }
@@ -272,13 +336,15 @@ async function start(){
   const {data, error} = await sb.from("company_members").select("*, companies(name)").eq("user_id", user.id).eq("active", true).limit(1);
   if (error || !data || !data.length) { await sb.auth.signOut(); return loginView(error ? "Error: " + error.message : "This account isn't linked to a company. Ask your admin."); }
   me = data[0]; tab = "dashboard"; flt = FLT0();
+  try { const {data:co} = await sb.from("companies").select("*").eq("id", me.company_id).single(); me.brand = (co && co.brand_color) || ""; } catch(_) { me.brand = ""; }
+  applyBrand(me.brand);
   me.role === "rider" ? riderView() : staffView();
 }
 
 const shell = (inner) => `<header>${me.role!=="rider"?navHtml():""}<div><h1>${esc(me.companies.name)}</h1><span class="mute">${esc(me.full_name)} · ${me.role}</span></div>${menuHtml(true, me.role!=="rider")}</header>${inner}`;
 function setFooterContacts(){ const f = document.getElementById("fcontact"); if (f) f.innerHTML = (me && me.role === "rider") ? `<span>${ICON_MAIL}jtconsult26@gmail.com</span><span>${ICON_WA}+233 25 727 0925</span>` : ""; }
 function slipHtml(list, logo, contact){
-  const name = me.companies.name;
+  const name = me.companies.name, bl = me.brand ? brandVars(me.brand).light : "#0f6b4f";
   const head = logo ? `<img src="${esc(logo)}" alt="">` : `<div class="cn">${esc(name)}</div>`;
   const row = (k,v,c) => `<tr class="${c||""}"><td class="k">${k}</td><td class="v">${esc(v||"—")}</td></tr>`;
   const ct = (contact || "").replace(/\s*\n+\s*/g, " · ").trim();
@@ -296,12 +362,12 @@ function slipHtml(list, logo, contact){
   .wm img{max-width:70mm;max-height:42mm;object-fit:contain}
   .slip>.ft{position:absolute;left:5mm;right:5mm;bottom:1.8mm;text-align:center;font-size:6.5pt;line-height:1.25;color:#444;border-top:.2mm solid #ccc;padding-top:.8mm}
   .hd{height:12mm;display:flex;align-items:center;justify-content:center;border-bottom:.6mm solid #e0a526;padding-bottom:1.5mm;margin-bottom:2mm}
-  .hd img{max-height:10.5mm;max-width:85mm;object-fit:contain}.cn{font-size:12pt;font-weight:700;color:#0f6b4f;text-align:center}
+  .hd img{max-height:10.5mm;max-width:85mm;object-fit:contain}.cn{font-size:12pt;font-weight:700;color:${bl};text-align:center}
   table{width:100%;border-collapse:collapse;table-layout:fixed}
   td{padding:.9mm 0;vertical-align:top;border-bottom:.15mm solid #ddd}tr:last-child td{border-bottom:0}
   .k{width:30%;padding-right:2mm;padding-top:1.4mm;font-size:6.5pt;text-transform:uppercase;letter-spacing:.04em;color:#555}
   .v{font-size:9pt;font-weight:700;line-height:1.2;word-break:break-word;text-align:left}
-  .fee .v{font-size:12pt;color:#0f6b4f}
+  .fee .v{font-size:12pt;color:${bl}}
   </style></head><body>${pages.join("")}</body></html>`;
 }
 function printSlip(o){ return printSlips([o]); }
@@ -336,6 +402,41 @@ async function editContact(){
   const {error} = await sb.from("companies").update({contact_info: v.trim() || null}).eq("id", me.company_id);
   alert(error ? "Could not save: " + error.message : "Contact saved. It will appear at the bottom of printed delivery slips.");
 }
+async function logoColor(){
+  const {data} = await sb.from("companies").select("*").eq("id", me.company_id).single();
+  if (!data || !data.logo_path) return null;
+  const url = sb.storage.from("company-logos").getPublicUrl(data.logo_path).data.publicUrl;
+  const img = await new Promise((res, rej) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => res(i); i.onerror = rej; i.src = url; });
+  return dominantColor(img);
+}
+function brandDialog(){
+  const cur = me.brand || "";
+  const d = document.createElement("dialog");
+  d.innerHTML = `<h2 style="margin-top:0">Brand colour</h2>
+    <p class="mute">This colour is used for the header, buttons and highlights for everyone in your company.</p>
+    <div class="row" style="align-items:center"><input id="bc" type="color" value="${cur||BRAND_DEFAULT}" style="flex:none;width:64px;min-width:0;height:44px;padding:2px"><span id="bcv" class="mute">${cur?esc(cur):"JMAD green (default)"}</span></div>
+    <div class="row" style="margin-top:10px"><button type="button" id="bcl">Use logo colour</button><button type="button" id="bcr">Reset to default</button></div>
+    <p class="err" id="bcm"></p>
+    <div class="row"><button type="button" id="bcx">Cancel</button><button type="button" class="p" id="bcs">Save</button></div>`;
+  document.body.appendChild(d); d.showModal();
+  let chosen = cur, saved = false;
+  const inp = d.querySelector("#bc"), lbl = d.querySelector("#bcv"), msg = d.querySelector("#bcm");
+  const set = hex => { chosen = hex; applyBrand(hex); lbl.textContent = hex || "JMAD green (default)"; inp.value = hex || BRAND_DEFAULT; };
+  inp.oninput = () => set(inp.value);
+  d.querySelector("#bcr").onclick = () => { msg.textContent = ""; set(""); };
+  d.querySelector("#bcl").onclick = async () => {
+    msg.textContent = "Reading your logo…";
+    try { const hex = await logoColor(); if (!hex) throw new Error("none"); msg.textContent = ""; set(hex); }
+    catch(_) { msg.textContent = "Could not read a colour from the logo. Upload a logo first, or pick a colour by hand."; }
+  };
+  d.onclose = () => { if (!saved) applyBrand(me.brand || ""); d.remove(); };
+  d.querySelector("#bcx").onclick = () => d.close();
+  d.querySelector("#bcs").onclick = async () => {
+    const {error} = await sb.from("companies").update({brand_color: chosen || null}).eq("id", me.company_id);
+    if (error) { msg.textContent = "Could not save: " + error.message + " (has the brand colour SQL been run?)"; return; }
+    me.brand = chosen; saved = true; applyBrand(chosen); d.close();
+  };
+}
 async function uploadLogo(e){
   const file = e.target.files[0]; if (!file) return;
   try {
@@ -348,13 +449,19 @@ async function uploadLogo(e){
     if (up.error) throw up.error;
     const {error} = await sb.from("companies").update({logo_path: path}).eq("id", me.company_id);
     if (error) throw error;
-    alert("Logo saved. It will appear at the top of printed delivery slips.");
+    let extra = "";
+    try {
+      const hex = dominantColor(c);
+      if (hex) { const r = await sb.from("companies").update({brand_color: hex}).eq("id", me.company_id); if (!r.error) { me.brand = hex; applyBrand(hex); extra = " The app colours now match your logo (change them under Brand colour)."; } }
+    } catch(_) {}
+    alert("Logo saved. It will appear at the top of printed delivery slips." + extra);
   } catch (err) { alert("Could not save the logo: " + (err.message || err)); }
   e.target.value = "";
 }
 function bindOut(){ bindMenu(); setFooterContacts();
   const lb = document.getElementById("logob"), lf = document.getElementById("logof");
   if (lb && lf) { lb.onclick = () => { lf.click(); closeMenu(); }; lf.onchange = uploadLogo; }
+  const bb = document.getElementById("brandb"); if (bb) bb.onclick = () => { closeMenu(); brandDialog(); };
   const cb = document.getElementById("contactb"); if (cb) cb.onclick = () => { closeMenu(); editContact(); }; document.getElementById("out").onclick = async()=>{ await sb.auth.signOut(); me=null; tab="dashboard"; flt=FLT0(); loginView(); }; }
 
 // ---------------- STAFF ----------------
